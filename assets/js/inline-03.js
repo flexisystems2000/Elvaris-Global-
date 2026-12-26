@@ -1,0 +1,599 @@
+
+const $=s=>document.querySelector(s);
+// Supabase connection: persist real auth sessions and retry brief network interruptions.
+const supabaseRetryFetch=async(input,init)=>{
+  let lastError;
+  for(let attempt=0;attempt<3;attempt++){
+    try{return await window.fetch(input,init)}
+    catch(error){lastError=error;if(attempt===2)break;await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)))}
+  }
+  throw lastError;
+};
+const supabaseClient=window.supabase?.createClient(
+  'https://zhgelepbrplozpxsiavj.supabase.co',
+  'sb_publishable_Kc2UaXzBTt0EPly6WrU1yQ_1tYAk-p3',
+  {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'},global:{fetch:supabaseRetryFetch}}
+);
+window.supabaseClient=supabaseClient;
+function explainSupabaseConnectionError(error){
+  const message=String(error?.message||error||'');
+  if(error instanceof TypeError||/failed to fetch|networkerror|load failed/i.test(message)){
+    return 'Could not reach your Supabase project after 3 attempts. Check that the project is Active/Healthy and that the Project URL and publishable key in Supabase > Connect match this website. Also test on another network. This is a connection/DNS/CORS issue, not an incorrect password.';
+  }
+  return message||'The request failed. Please try again.';
+}
+const layout=$('#layout'),menuBtn=$('#menuBtn'),overlay=$('#overlay');
+const balanceEye=$('#balanceEye');
+if(balanceEye){
+  const balanceValue=document.querySelector('.balance-stat [data-sensitive]');
+  const eyeIcon=$('#balanceEyeIcon');
+  const eyeOpen='<path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/>';
+  const eyeClosed='<path d="m3 3 18 18"/><path d="M10.6 6.2A10.8 10.8 0 0 1 12 6c6.1 0 9.5 6 9.5 6a16 16 0 0 1-3 3.5M6.2 6.3C3.8 7.8 2.5 12 2.5 12s3.4 6 9.5 6c1.2 0 2.3-.2 3.3-.6"/>';
+  balanceEye.addEventListener('click',()=>{
+    const hidden=balanceEye.getAttribute('aria-pressed')!=='true';
+    balanceEye.setAttribute('aria-pressed',String(hidden));
+    balanceEye.setAttribute('aria-label',hidden?'Show balance':'Hide balance');
+    if(balanceValue){
+      if(hidden){
+        balanceValue.dataset.originalText=balanceValue.textContent;
+        balanceValue.textContent='••••••••';
+      }else{
+        balanceValue.textContent=balanceValue.dataset.originalText||'$0.00';
+      }
+    }
+    eyeIcon.innerHTML=hidden?eyeClosed:eyeOpen;
+  });
+}
+
+function toggleMenu(){layout.classList.toggle('sidebar-on');menuBtn.classList.toggle('menu-open');overlay.classList.toggle('show',layout.classList.contains('sidebar-on'))}
+menuBtn.addEventListener('click',toggleMenu);overlay.addEventListener('click',()=>{layout.classList.remove('sidebar-on');menuBtn.classList.remove('menu-open');overlay.classList.remove('show')});
+function toggleDrop(id){const el=$(id);document.querySelectorAll('.dropdown').forEach(d=>{if(d!==el)d.classList.remove('show')});el.classList.toggle('show')}
+const notifyButton=$('#notifyBtn');if(notifyButton)notifyButton.addEventListener('click',openNotifications);
+document.addEventListener('click',e=>{if(!e.target.closest('.notify-wrap')&&!e.target.closest('.profile-wrap'))document.querySelectorAll('.dropdown').forEach(d=>d.classList.remove('show'))});
+
+function openNotifications(){const overlay=$('#notificationOverlay');if(!overlay)return;overlay.hidden=false;overlay.hidden=false;overlay.removeAttribute('hidden');overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');document.body.classList.add('notifications-open')}
+function closeNotifications(){const overlay=$('#notificationOverlay');if(!overlay)return;overlay.classList.remove('show');overlay.setAttribute('aria-hidden','true');overlay.hidden=true;overlay.hidden=true;document.body.classList.remove('notifications-open')}
+const notificationCancel=$('#notificationCancel'),notificationCancelBottom=$('#notificationCancelBottom'),notificationOverlay=$('#notificationOverlay');if(notificationCancel)notificationCancel.addEventListener('click',closeNotifications);if(notificationCancelBottom)notificationCancelBottom.addEventListener('click',closeNotifications);if(notificationOverlay)notificationOverlay.addEventListener('click',e=>{if(e.target.id==='notificationOverlay')closeNotifications()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNotifications()});
+const markAllRead=$('#markAllRead');if(markAllRead)markAllRead.addEventListener('click',()=>{const items=document.querySelectorAll('#notificationList .notification-item');if(!items.length){toast('No notifications to mark as read.');return}items.forEach(item=>item.classList.add('read'));toast('All notifications marked as read.')});
+const deleteAllNotifications=$('#deleteAllNotifications');if(deleteAllNotifications)deleteAllNotifications.addEventListener('click',()=>{const list=$('#notificationList');if(!list)return;list.innerHTML='<div class="notification-empty"><span class="notification-empty-icon">✓</span><strong>No notification yet</strong><p>New account updates will appear here.</p></div>';toast('Notifications cleared on this device.')});
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
+$('#refreshBtn').addEventListener('click',async()=>{const b=$('#refreshBtn');b.disabled=true;b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin');try{if(!window.ELVARIS_BACKEND?.refresh)throw new Error('Account connection is still loading. Try again.');await window.ELVARIS_BACKEND.refresh();toast('Account data refreshed.')}catch(e){toast('Refresh failed: '+(e?.message||'Please try again.'))}finally{b.disabled=false;setTimeout(()=>b.classList.remove('spin'),650)}});
+const copyReferralButton=$('#copyReferralLink');if(copyReferralButton)copyReferralButton.addEventListener('click',async()=>{const field=$('#referralLink'),value=field?.value?.trim();if(!value){toast('Your referral link is still loading. Refresh your account and try again.');return}try{await navigator.clipboard.writeText(value);toast('Referral link copied.')}catch(_){field.focus();field.select();try{document.execCommand('copy');toast('Referral link copied.')}catch(e){toast('Select and copy your referral link manually.')}}});
+if(egProfile().username){syncWelcomeName();const av=$('#avatar');if(av&&egProfile().avatar)av.innerHTML='<img alt="" src="'+egProfile().avatar+'" style="width:40px;height:40px;border-radius:50%;object-fit:cover">';else if(av)av.textContent=egProfile().username.slice(0,1).toUpperCase()}
+$('#todayDate').textContent=new Intl.DateTimeFormat(undefined,{weekday:'short',day:'numeric',month:'long',year:'numeric'}).format(new Date());
+document.querySelectorAll('.periods button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.periods button').forEach(x=>x.classList.remove('active'));b.classList.add('active')}));
+$('#footerYear').textContent=new Date().getFullYear();syncWelcomeName();
+const withdrawPage=$('#withdrawPage'),depositPage=$('#depositPage'),transactionsPage=$('#transactionsPage'),activeInvestmentsPage=$('#activeInvestmentsPage');
+function showPage(page){
+  const normalized=String(page||'').trim().toLowerCase();
+  const target=normalized==='investment plans'?'plans':
+               normalized==='active investment'?'active':
+               normalized==='withdraw'?'withdraw':
+               normalized==='deposit'?'deposit':
+               normalized==='dashboard'?'dashboard':
+               normalized==='transaction history'?'transactions':
+               normalized==='referral'?'referral':
+               normalized==='settings'?'settings':'other';
+  document.querySelectorAll('#dashboard > section').forEach(section=>{
+    section.hidden = target==='plans' ? section!==document.querySelector('#plansPage') :
+                     target==='active' ? section!==activeInvestmentsPage :
+                     target==='withdraw' ? section!==withdrawPage :
+                     target==='deposit' ? section!==depositPage :
+                     target==='transactions' ? section!==transactionsPage :
+                     target==='referral' ? section!==document.querySelector('#referralPage') :
+                     target==='settings' ? section!==document.querySelector('#settingsPage') :
+                     target==='dashboard' ? (section===withdrawPage||section===depositPage||section===transactionsPage||section===document.querySelector('#plansPage')||section===activeInvestmentsPage||section===document.querySelector('#referralPage')||section===document.querySelector('#settingsPage')) : true;
+  });
+  const footer=document.querySelector('.footer');
+  if(footer) footer.hidden=target!=='dashboard';
+  document.querySelectorAll('.nav-link').forEach(item=>{
+    item.classList.toggle('active',(item.dataset.page||'').toLowerCase()===normalized);
+  });
+  if(target==='other'){
+    toast((page||'This')+' section will be available in a later update.');
+  }else{
+    history.replaceState(null,'','#'+(target==='transactions'?'transactions':target));
+  }
+  if(target==='referral' && typeof initReferralPage==='function') initReferralPage();
+  if(target==='settings' && typeof initSettingsPage==='function') initSettingsPage();
+  if(target==='active'){if(typeof window.refreshUserData==='function')window.refreshUserData().catch(e=>toast('Could not load active investments: '+e.message));else if(typeof renderActiveInvestments==='function')renderActiveInvestments();}
+  if(target==='deposit' && typeof refreshDepositMarket==='function') refreshDepositMarket();
+  if(target==='withdraw' && typeof syncWithdrawBalance==='function') syncWithdrawBalance();
+  if(target==='transactions'){if(typeof window.refreshUserData==='function')window.refreshUserData().catch(e=>toast('Could not load transaction history: '+e.message));else if(typeof renderTransactions==='function')renderTransactions();}
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function closeNavigationMenu(){
+  layout.classList.remove('sidebar-on');
+  menuBtn.classList.remove('menu-open');
+  overlay.classList.remove('show');
+}
+document.addEventListener('click',event=>{
+  const link=event.target && event.target.closest ? event.target.closest('a.nav-link[data-page]') : null;
+  if(!link)return;
+  event.preventDefault();
+  event.stopPropagation();
+  const page=link.dataset.page || (link.textContent||'').trim();
+  document.querySelectorAll('a.nav-link').forEach(item=>item.classList.toggle('active',item===link));
+  if(page.toLowerCase()==='logout'){return;} // Confirmation modal owns the logout flow.
+  showPage(page);
+  closeNavigationMenu();
+},true);
+
+// Withdrawal asset selector with network-specific options.
+const assetPicker=$('#assetPicker'),assetOptions=$('#assetOptions');
+assetPicker.addEventListener('click',()=>{const open=!assetOptions.classList.contains('open');assetOptions.classList.toggle('open',open);assetPicker.setAttribute('aria-expanded',String(open))});
+document.querySelectorAll('.asset-option').forEach(opt=>opt.addEventListener('click',()=>{
+  document.querySelectorAll('.asset-option').forEach(x=>{x.classList.remove('selected');x.setAttribute('aria-selected','false')});
+  opt.classList.add('selected');opt.setAttribute('aria-selected','true');
+  $('#selectedAssetLogo').src=opt.dataset.logo;$('#selectedAssetName').textContent=opt.dataset.name;$('#selectedAssetNetwork').textContent=opt.dataset.network;
+  assetOptions.classList.remove('open');assetPicker.setAttribute('aria-expanded','false');
+}));
+document.addEventListener('click',e=>{if(!e.target.closest('.asset-picker-wrap')){assetOptions.classList.remove('open');assetPicker.setAttribute('aria-expanded','false')}});
+
+// Keep the withdrawal balance display aligned with the dashboard balance card.
+function syncWithdrawBalance(){const source=document.querySelector('.balance-stat [data-sensitive]');const target=$('#withdrawAvailable');if(source&&target)target.textContent=source.textContent.trim()||'— — —'}
+syncWithdrawBalance();
+const balanceObserver=new MutationObserver(syncWithdrawBalance);const balanceNode=document.querySelector('.balance-stat [data-sensitive]');if(balanceNode)balanceObserver.observe(balanceNode,{childList:true,characterData:true,subtree:true});
+
+$('#pasteWallet').addEventListener('click',async()=>{const input=$('#walletAddress');try{if(navigator.clipboard&&navigator.clipboard.readText){const value=await navigator.clipboard.readText();if(!value){toast('Clipboard is empty.');return}input.value=value;input.focus();toast('Wallet address pasted.')}else{input.focus();input.select();toast('Clipboard paste is unavailable in this browser. Use Paste from your keyboard.')}}catch(err){input.focus();toast('Allow clipboard access or paste using your keyboard.')}});
+
+const withdrawForm=$('#withdrawForm'),withdrawSubmit=$('#withdrawSubmit'),withdrawModal=$('#withdrawModal');
+withdrawForm.addEventListener('submit',e=>{
+  e.preventDefault();const amount=Number($('#withdrawAmount').value);const wallet=$('#walletAddress').value.trim();const selected=document.querySelector('.asset-option.selected');
+  if(!Number.isFinite(amount)||amount<10){toast('Minimum withdrawal amount is $10.');$('#withdrawAmount').focus();return}
+  if(amount>30000){toast('The daily withdrawal limit is $30,000.');$('#withdrawAmount').focus();return}
+  if(!wallet){toast('Enter your destination wallet address.');$('#walletAddress').focus();return}
+  if(wallet.length<18){toast('Please check the wallet address. It looks too short.');$('#walletAddress').focus();return}
+  withdrawSubmit.disabled=true;withdrawSubmit.innerHTML='<span>Processing withdrawal request…</span><svg viewBox="0 0 24 24" style="animation:spin .8s linear infinite"><path d="M20 12a8 8 0 1 1-2.3-5.7"/></svg>';
+  setTimeout(()=>{
+    $('#pendingAmount').textContent=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(amount);
+    $('#pendingAsset').textContent=selected?selected.dataset.name:'—';
+    $('#pendingWallet').textContent=wallet.length>25?wallet.slice(0,11)+'…'+wallet.slice(-8):wallet;
+    withdrawModal.classList.add('show');addTransaction('withdrawal',amount,selected?selected.dataset.name:'Crypto');withdrawSubmit.disabled=false;withdrawSubmit.innerHTML='<span>Submit Withdrawal Request</span><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
+  },3000);
+});
+function closePending(){withdrawModal.classList.remove('show')}
+$('#closePending').addEventListener('click',closePending);withdrawModal.addEventListener('click',e=>{if(e.target===withdrawModal)closePending()});document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePending();assetOptions.classList.remove('open')}});
+
+
+// Deposit asset selection and live market data (CoinGecko public API).
+const depositAssets={
+  bitcoin:{symbol:'BTC',name:'Bitcoin',network:'Bitcoin network',logo:'https://assets.coingecko.com/coins/images/1/large/bitcoin.png',address:'bc1q5t6aq7s6gssrhnt3a402ufz3vxvz2ppx7wn5hd',price:0,change:0,key:'btc'},
+  litecoin:{symbol:'LTC',name:'Litecoin',network:'Litecoin network',logo:'https://assets.coingecko.com/coins/images/2/large/litecoin.png',address:'ltc1q226l0hla3sdr2h3s8yqu4udmhev8532qrd9n7k',price:0,change:0,key:'ltc'},
+  tron:{symbol:'TRX',name:'TRON',network:'TRON network',logo:'https://assets.coingecko.com/coins/images/1094/large/tron-logo.png',address:'TFBRMmuLwU49fJyRnpJyHHNG6W9NqwHEzW',price:0,change:0,key:'trx'},
+  ethereum:{symbol:'ETH',name:'Ethereum',network:'Ethereum network',logo:'https://assets.coingecko.com/coins/images/279/large/ethereum.png',address:'0xE1a0e0E9e617819688f2800aF98EF9b5987Dbab1',price:0,change:0,key:'eth'},
+  usdt:{symbol:'USDT',name:'Tether',network:'TRC20 · TRON network',logo:'https://assets.coincap.io/assets/icons/usdt@2x.png',address:'TFBRMmuLwU49fJyRnpJyHHNG6W9NqwHEzW',price:0,change:0,key:'usdt'}
+};
+let selectedDepositAsset='bitcoin';
+function moneyUSD(value){return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:value<1?6:2}).format(value)}
+function renderDepositSelection(){
+  const a=depositAssets[selectedDepositAsset];
+  if(!a)return;
+  $('#depositSelectedLogo').src=a.logo;
+  $('#depositSelectedName').textContent=a.name+' ('+a.symbol+')';
+  $('#depositSelectedNetwork').textContent=a.network;
+  $('#depositNetworkTag').textContent=a.network.toUpperCase();
+  $('#depositWalletAddress').textContent=a.address;
+  $('#warningAsset').textContent=a.symbol;
+  $('#warningNetwork').textContent=a.network;
+  $('#depositQuoteSymbol').textContent=a.symbol;
+  $('#depositReviewAsset').textContent=a.name+' ('+a.symbol+')';
+  $('#depositReviewPrice').textContent=a.price?moneyUSD(a.price):'Loading…';
+  updateDepositQuote();
+}
+document.querySelectorAll('.deposit-asset').forEach(card=>card.addEventListener('click',()=>{
+  selectedDepositAsset=card.dataset.asset;
+  document.querySelectorAll('.deposit-asset').forEach(x=>x.classList.toggle('selected',x===card));
+  renderDepositSelection();
+}));
+function updateDepositQuote(){
+  const a=depositAssets[selectedDepositAsset],amount=Number($('#depositAmount').value);
+  const quote=$('#depositCryptoQuote');
+  if(!a||!a.price||!Number.isFinite(amount)||amount<=0){quote.textContent='—';return}
+  quote.textContent=(amount/a.price).toLocaleString('en-US',{maximumSignificantDigits:8})+' '+a.symbol;
+  $('#depositReviewPrice').textContent=moneyUSD(a.price);
+}
+$('#depositAmount').addEventListener('input',updateDepositQuote);
+async function fetchMarketJson(url,timeoutMs=9000){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{
+    const response=await fetch(url,{cache:'no-store',signal:controller.signal});
+    if(!response.ok)throw new Error('Market provider returned '+response.status);
+    return await response.json();
+  }finally{clearTimeout(timer)}
+}
+function applyDepositMarketPrice(asset,price,change,source){
+  if(!asset||!Number.isFinite(price)||price<=0)return false;
+  asset.price=price;asset.change=Number.isFinite(change)?change:0;
+  const node=$('#price-'+asset.key);
+  if(node)node.textContent=moneyUSD(price);
+  const trend=$('#trend-'+asset.key);
+  if(trend){
+    const positive=asset.change>=0;
+    trend.textContent=source==='USDT peg reference'?'PEG':(positive?'▲ ':'▼ ')+Math.abs(asset.change).toFixed(2)+'%';
+    trend.classList.toggle('up',positive);trend.classList.toggle('down',!positive);
+  }
+  return true;
+}
+async function refreshDepositMarket(){
+  const stamp=$('#marketUpdated');
+  const assetMap={bitcoin:'bitcoin',litecoin:'litecoin',tron:'tron',ethereum:'ethereum',tether:'usdt'};
+  let updated=0,provider='';
+  // Primary provider: CoinGecko. Map Tether's API id to the actual `usdt` UI asset key.
+  try{
+    const data=await fetchMarketJson('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,litecoin,tron,ethereum,tether&vs_currencies=usd&include_24hr_change=true');
+    for(const [coinId,assetKey] of Object.entries(assetMap)){
+      const item=data[coinId];
+      if(item&&typeof item.usd==='number'&&applyDepositMarketPrice(depositAssets[assetKey],item.usd,Number(item.usd_24h_change)||0,'CoinGecko'))updated++;
+    }
+    provider='CoinGecko';
+  }catch(primaryError){
+    // Secondary provider: CoinCap. It returns prices in USD under data[].priceUsd.
+    try{
+      const data=await fetchMarketJson('https://api.coincap.io/v2/assets?ids=bitcoin,litecoin,tron,ethereum,tether');
+      const rows=Array.isArray(data.data)?data.data:[];
+      const byId=Object.fromEntries(rows.map(row=>[row.id,row]));
+      for(const [coinId,assetKey] of Object.entries(assetMap)){
+        const item=byId[coinId];
+        const price=Number(item&&item.priceUsd);
+        const change=Number(item&&item.changePercent24Hr);
+        if(Number.isFinite(price)&&applyDepositMarketPrice(depositAssets[assetKey],price,change,'CoinCap'))updated++;
+      }
+      provider='CoinCap fallback';
+    }catch(fallbackError){
+      provider='cached/peg fallback';
+    }
+  }
+  // Tether targets a 1 USD peg. Only use this clearly labelled reference if both live feeds fail.
+  // This prevents USDT from displaying "Price unavailable" or blocking the deposit quote.
+  const usdt=depositAssets.usdt;
+  if(!usdt.price||!Number.isFinite(usdt.price)){
+    applyDepositMarketPrice(usdt,1,0,'USDT peg reference');
+    provider=provider==='cached/peg fallback'?'USDT $1 peg reference':provider+' · USDT $1 peg reference';
+  }
+  stamp.textContent=updated>0
+    ?'Prices updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' · '+provider
+    :'USDT reference $1.00 · live market feeds will retry automatically';
+  renderDepositSelection();
+}
+
+refreshDepositMarket();
+setInterval(refreshDepositMarket,60000);
+$('#copyDepositAddress').addEventListener('click',async()=>{const address=depositAssets[selectedDepositAsset]?.address||$('#depositWalletAddress')?.textContent?.trim();if(!address){toast('No deposit address is available.');return}const btn=$('#copyDepositAddress');let copied=false;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(address);copied=true;}}catch(error){console.warn('Clipboard API unavailable; trying fallback.',error)}if(!copied){const helper=document.createElement('textarea');helper.value=address;helper.setAttribute('readonly','');helper.style.position='fixed';helper.style.opacity='0';helper.style.pointerEvents='none';document.body.appendChild(helper);helper.focus();helper.select();try{copied=document.execCommand('copy');}catch(error){copied=false}helper.remove();}if(copied){btn.classList.add('copied');btn.querySelector('span').textContent='Copied';toast('Deposit address copied.');setTimeout(()=>{btn.classList.remove('copied');btn.querySelector('span').textContent='Copy'},1600);}else{toast('Copy was blocked by your browser. Press and hold the address to copy it.');const range=document.createRange();range.selectNodeContents($('#depositWalletAddress'));const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);}}); const depositModal=$('#depositModal'),depositForm=$('#depositForm'),depositSubmit=$('#depositSubmit');
+depositForm.addEventListener('submit',event=>{
+  event.preventDefault();
+  const amount=Number($('#depositAmount').value);
+  if(!Number.isFinite(amount)||amount<50){toast('Minimum deposit amount is $50.');$('#depositAmount').focus();return}
+  if(!depositAssets[selectedDepositAsset].price){toast('Live market price is not available yet. Please try again.');return}
+  depositSubmit.disabled=true;
+  depositSubmit.innerHTML='<span>Preparing deposit request…</span><svg viewBox="0 0 24 24" style="animation:spin .8s linear infinite"><path d="M20 12a8 8 0 1 1-2.3-5.7"/></svg>';
+  setTimeout(()=>{
+    const a=depositAssets[selectedDepositAsset];
+    $('#depositPendingAmount').textContent=moneyUSD(amount);
+    $('#depositPendingAsset').textContent=a.name+' ('+a.symbol+')';
+    $('#depositPendingQuote').textContent=(amount/a.price).toLocaleString('en-US',{maximumSignificantDigits:8})+' '+a.symbol;
+    depositModal.classList.add('show');
+    addTransaction('deposit',amount,a.name+' ('+a.symbol+')');
+    depositSubmit.disabled=false;
+    depositSubmit.innerHTML='<span>Continue Deposit</span><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
+  },4000);
+});
+function closeDepositPending(){depositModal.classList.remove('show')}
+$('#closeDepositPending').addEventListener('click',closeDepositPending);
+depositModal.addEventListener('click',event=>{if(event.target===depositModal)closeDepositPending()});
+document.addEventListener('keydown',event=>{if(event.key==='Escape')closeDepositPending()});
+
+
+/* Transaction history: records are local UI entries until a secure backend is connected. */
+const transactionRecords=[];
+function makeTransactionReference(kind,recordId=''){
+  const value=String(kind||'').toLowerCase().replace(/[_-]+/g,' ');
+  // REF is reserved exclusively for referral commission entries. All other
+  // unclassified balance/ledger movements use LEDG.
+  const prefix=value.includes('withdraw')?'WITH':value.includes('deposit')?'DEPO':value.includes('invest')?'INVE':(value.includes('referral commission')||value.includes('commission')||value.includes('referral reward'))?'REF':'LEDG';
+  if(recordId){let hash=0;for(const ch of String(recordId))hash=(hash*31+ch.charCodeAt(0))>>>0;return prefix+String(1000+(hash%9000))+'EG';}
+  return prefix+String(Math.floor(1000+Math.random()*9000))+'EG';
+}
+function addTransaction(kind,amount,asset){
+  transactionRecords.unshift({
+    reference:makeTransactionReference(kind),
+    date:new Date(),
+    kind,
+    amount:Number(amount)||0,
+    asset:asset||'USD',
+    status:'pending'
+  });
+  renderTransactions();
+}
+function renderTransactions(){
+  if(typeof window.refreshUserData==='function'){window.refreshUserData().catch(e=>toast('Could not refresh transaction history: '+e.message));return;}
+  const typeFilter=$('#transactionTypeFilter')?.value||'all';
+  const statusFilter=$('#transactionStatusFilter')?.value||'all';
+  const query=($('#transactionSearch')?.value||'').trim().toLowerCase();
+  const counts={all:transactionRecords.length,pending:0,approved:0,rejected:0};
+  transactionRecords.forEach(record=>{if(counts[record.status]!==undefined)counts[record.status]++});
+  $('#transactionCount').textContent=counts.all;
+  const rows=transactionRecords.filter(record=>
+    (typeFilter==='all'||record.kind===typeFilter)&&
+    (statusFilter==='all'||record.status===statusFilter)&&
+    (!query||record.reference.toLowerCase().includes(query)||record.asset.toLowerCase().includes(query))
+  );
+  const tbody=$('#transactionRows');
+  if(!rows.length){
+    tbody.innerHTML='<tr class="transaction-empty"><td colspan="6"><div class="empty-history-icon"></div><b>No matching transactions</b><span>Try changing your filters or submit a request first.</span></td></tr>';
+    return;
+  }
+  tbody.innerHTML=rows.map(record=>{
+    const date=record.date.toLocaleDateString(undefined,{day:'2-digit',month:'short',year:'numeric'});
+    const time=record.date.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+    const label=record.kind.charAt(0).toUpperCase()+record.kind.slice(1);
+    return `<tr>
+      <td><span class="transaction-ref">${record.reference}</span></td>
+      <td><span class="transaction-date">${date}</span><small class="transaction-time">${time}</small></td>
+      <td><span class="transaction-type">${label}</span></td>
+      <td class="transaction-amount">$${record.amount.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+      <td>${record.asset}</td>
+      <td><span class="status-pill status-${record.status}">${record.status}</span></td>
+    </tr>`;
+  }).join('');
+}
+['transactionTypeFilter','transactionStatusFilter','transactionSearch'].forEach(id=>{
+  const control=$('#'+id);
+  if(control)control.addEventListener(id==='transactionSearch'?'input':'change',renderTransactions);
+});
+
+
+
+// Active investment timeline: render only real account records supplied by the backend layer.
+// Expected record fields: id, plan_name, amount, created_at, duration_hours, status, projected_profit.
+let activeInvestmentRecords=[];
+function renderActiveInvestments(){
+ const now=Date.now();
+ const visible=activeInvestmentRecords.filter(item=>{
+   const start=Date.parse(item.started_at||item.created_at||''); if(!Number.isFinite(start))return false;
+   const duration=Math.max(1,Number(item.duration_hours||24))*3600000;
+   const finished=String(item.status||'').toLowerCase()==='completed'||now>=start+duration;
+   return ['active','pending','approved','completed','finished'].includes(String(item.status||'active').toLowerCase()) && (!finished || item.keep_finished!==false);
+ });
+ const active=visible.filter(item=>{const st=Date.parse(item.started_at||item.created_at);return ['active','approved'].includes(String(item.status||'').toLowerCase())&&now<st+Math.max(1,Number(item.duration_hours||24))*3600000});
+ $('#activeInvestmentCount').textContent=String(active.length);
+ $('#recentlyCompletedCount').textContent=String(visible.length-active.length);
+ const host=$('#activeInvestmentList');
+ if(!visible.length){host.innerHTML='<div class="active-empty"><div class="active-empty-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>No active investments</h3><p>When an investment is recorded on your account, its progress and countdown will appear here.</p></div>';return;}
+ host.innerHTML=visible.map(item=>{
+  const start=Date.parse(item.started_at||item.created_at),duration=Math.max(1,Number(item.duration_hours||24))*3600000,end=start+duration,done=String(item.status||'').toLowerCase()==='completed'||now>=end,progress=Math.max(0,Math.min(100,((now-start)/duration)*100));
+  const remaining=Math.max(0,end-now),totalHours=Math.floor(remaining/3600000),minutes=Math.floor((remaining%3600000)/60000),seconds=Math.floor((remaining%60000)/1000);
+  const countdown=done?'Finished':`${totalHours}h ${minutes}m ${seconds}s`;
+  const amount=Number(item.amount||0),profit=Number(item.projected_profit||0),state=done?'finished':(String(item.status||'').toLowerCase()==='pending'?'pending':'started');
+  return `<article class="active-investment-card"><div class="active-investment-head"><div><h3>${escapeActiveText(item.plan_name||'Investment Plan')}</h3><p>Reference: ${escapeActiveText(makeTransactionReference('investment',item.id))}</p></div><span class="active-status status-${state}">${done?'FINISHED':(state==='pending'?'PENDING':'STARTED')}</span></div><div class="active-progress-track"><div class="active-progress-fill" style="width:${progress.toFixed(2)}%"></div></div><div class="active-progress-meta"><span>${done?'100% completed':progress.toFixed(1)+'% elapsed'}</span><span>${done?'Plan period finished':(state==='pending'?'Awaiting approval':countdown+' remaining')}</span></div><div class="active-metrics"><div><span>INVESTED CAPITAL</span><b>${formatPlanMoney(amount)}</b></div><div><span>PLAN DURATION</span><b>${escapeActiveText(item.duration_label||(Number(item.duration_hours||24)+' Hours'))}</b></div><div><span>PROJECTED PROFIT</span><b>${formatPlanMoney(profit)}</b></div><div><span>TIME STATUS</span><b>${done?'Finished':countdown}</b></div></div><div class="active-completion-note">${done?'This investment has reached the end of its plan period. Settlement is handled by the account backend.':'Your investment is running. The countdown and progress update automatically until the plan finishes.'}</div></article>`;
+ }).join('');
+}
+function escapeActiveText(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function updateInvestmentDashboardStats(ledgerRows=[]){
+ const now=Date.now();
+ const activeTotal=(activeInvestmentRecords||[]).reduce((sum,item)=>{
+  const status=String(item.status||'active').toLowerCase();
+  const start=Date.parse(item.created_at||'');
+  const duration=Math.max(1,Number(item.duration_hours||24))*3600000;
+  return ['active','approved'].includes(status)&&Number.isFinite(start)&&now<start+duration?sum+Number(item.amount||0):sum;
+ },0);
+ const activeNode=document.querySelector('#activeInvestmentValue');
+ if(activeNode)activeNode.textContent=formatPlanMoney(activeTotal);
+ const profitTotal=(ledgerRows||[]).reduce((sum,row)=>{
+  const type=String(row.entry_type||'').toLowerCase();
+  if(!type.includes('investment_profit')&&!type.includes('investment-profit'))return sum;
+  if(String(row.direction||'credit').toLowerCase()==='debit')return sum;
+  return sum+Math.abs(Number(row.amount||0));
+ },0);
+ const profitNode=document.querySelector('#totalProfitValue');
+ if(profitNode)profitNode.textContent=formatPlanMoney(profitTotal);
+}
+window.addEventListener('elvaris:investments-updated',event=>{activeInvestmentRecords=Array.isArray(event.detail)?event.detail:[];renderActiveInvestments();});
+setInterval(()=>{if(!activeInvestmentsPage.hidden)renderActiveInvestments();updateInvestmentDashboardStats(window.ELVARIS_PROFIT_LEDGER||[]);},1000);
+
+// Investment plan cards and live calculator display.
+const planCatalog=[
+ {name:'Basic Plan',min:50,max:99,duration:'24 Hours',rate:20,unit:'ROI'},
+ {name:'Standard Plan',min:100,max:499,duration:'72 Hours',rate:50,unit:'ROI'},
+ {name:'Advanced Plan',min:500,max:4999,duration:'96 Hours',rate:100,unit:'ROI'},
+ {name:'Pro Plan',min:5000,max:Infinity,duration:'120 Hours',rate:150,unit:'ROI'},
+ {name:'BOT Trading',min:200,max:Infinity,duration:'24 Hours',rate:30,unit:'DAILY RATE'}
+];
+const planModal=document.querySelector('#planModal');let selectedPlan=null;
+function readAvailableBalance(){const node=document.querySelector('.balance-stat [data-sensitive]');if(!node)return 0;return Number((node.textContent||'').replace(/[^0-9.]/g,''))||0}
+function formatPlanMoney(v){return '$'+Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function updatePlanQuote(){if(selectedPlan===null)return;const plan=planCatalog[selectedPlan],amount=Number($('#planAmount').value)||0;const valid=amount>=plan.min&&amount<=plan.max;const gain=amount*plan.rate/100;$('#planReturn').textContent=formatPlanMoney(valid?gain:0);$('#planTotal').textContent=formatPlanMoney(valid?amount+gain:amount);$('#planFeedback').textContent=amount>0&&!valid?'Enter an amount within this package range.':(selectedPlan===4?'':'Illustrative plan calculation; actual outcomes are not guaranteed.');}
+function openPlanModal(index){selectedPlan=index;const plan=planCatalog[index];$('#planModalTitle').textContent=plan.name;$('#planAvailableBalance').textContent=formatPlanMoney(readAvailableBalance());$('#planAmount').value='';$('#planMin').textContent=formatPlanMoney(plan.min);$('#planMax').textContent=plan.max===Infinity?'∞':formatPlanMoney(plan.max);$('#planDuration').textContent=plan.duration;$('#planRoi').textContent=plan.rate+'%'+(index===4?' daily':'');$('#planReturn').textContent='$0.00';$('#planTotal').textContent='$0.00';$('#planFeedback').textContent='';planModal.hidden=false;planModal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';setTimeout(()=>$('#planAmount').focus(),50);}
+function closePlanModal(){planModal.hidden=true;planModal.setAttribute('aria-hidden','true');document.body.style.overflow='';selectedPlan=null;}
+document.querySelectorAll('.plan-buy').forEach(btn=>btn.addEventListener('click',()=>openPlanModal(Number(btn.dataset.plan))));document.querySelectorAll('[data-close-plan]').forEach(btn=>btn.addEventListener('click',closePlanModal));$('#planAmount').addEventListener('input',updatePlanQuote);$('#planConfirm').addEventListener('click',()=>{if(selectedPlan===null)return;const plan=planCatalog[selectedPlan],amount=Number($('#planAmount').value),balance=readAvailableBalance();if(!Number.isFinite(amount)||amount<plan.min||amount>plan.max){$('#planFeedback').textContent='Enter an amount within this package range.';return;}if(amount>balance){$('#planFeedback').textContent='The entered amount is higher than the available balance.';return;}$('#planFeedback').textContent='Your selection is ready for account processing.';});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!planModal.hidden)closePlanModal();});
+
+
+// Referral and profile preferences (local interface state; server account sync is not configured in this HTML file).
+const EG_COUNTRIES=[['Nigeria','NGN'],['South Africa','ZAR'],['United States','USD'],['United Kingdom','GBP'],['Canada','CAD'],['Australia','AUD'],['New Zealand','NZD'],['Ghana','GHS'],['Kenya','KES'],['Uganda','UGX'],['Tanzania','TZS'],['Rwanda','RWF'],['Egypt','EGP'],['Morocco','MAD'],['Algeria','DZD'],['Tunisia','TND'],['Botswana','BWP'],['Namibia','NAD'],['Zambia','ZMW'],['Zimbabwe','ZWL'],['Lesotho','LSL'],['Eswatini','SZL'],['Malawi','MWK'],['Mozambique','MZN'],['Angola','AOA'],['Ethiopia','ETB'],['Japan','JPY'],['China','CNY'],['India','INR'],['Pakistan','PKR'],['Bangladesh','BDT'],['Sri Lanka','LKR'],['Singapore','SGD'],['Malaysia','MYR'],['Indonesia','IDR'],['Thailand','THB'],['Philippines','PHP'],['Vietnam','VND'],['South Korea','KRW'],['United Arab Emirates','AED'],['Saudi Arabia','SAR'],['Qatar','QAR'],['Kuwait','KWD'],['Turkey','TRY'],['Switzerland','CHF'],['Euro Area','EUR'],['Sweden','SEK'],['Norway','NOK'],['Denmark','DKK'],['Brazil','BRL'],['Mexico','MXN'],['Argentina','ARS'],['Chile','CLP'],['Colombia','COP'],['Israel','ILS'],['Ukraine','UAH']];
+function egProfile(){try{return JSON.parse(localStorage.getItem('eg_profile_v1')||'{}')}catch(e){return {}}}
+function egSaveProfile(v){try{localStorage.setItem('eg_profile_v1',JSON.stringify(v))}catch(e){toast('Could not save profile on this device.')}}
+function egUserName(){const p=egProfile();return p.username||'Daniel'}
+function syncWelcomeName(){const name=egUserName();const node=$('#welcomeName');if(node)node.textContent=', '+name;document.querySelectorAll('[data-welcome-name],.welcome-name').forEach(n=>n.textContent=name)}
+function createReferralCode(){const bytes=new Uint8Array(7);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(bytes);else for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);const letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ';return letters[bytes[0]%26]+letters[bytes[1]%26]+String(10000+(((bytes[2]<<16)|(bytes[3]<<8)|bytes[4])%90000));}
+
+function applyReferralInvite(){
+  try{
+    const inviteCode=new URLSearchParams(window.location.search).get('ref');
+    const field=document.getElementById('signupReferral');
+    if(inviteCode && field){field.value=inviteCode.trim().toUpperCase();}
+  }catch(e){}
+}
+applyReferralInvite();
+function initReferralPage(){const p=egProfile();let code=p.referralCode;if(!code||!/^([A-Z]{2})\d{5}$/.test(code)){code=createReferralCode();egSaveProfile({...p,referralCode:code})}$('#referralCode').textContent=code;const invite=new URL('https://elvarglobal.netlify.app/');invite.searchParams.set('ref',code);const link=invite.href;$('#referralLink').value=link;}
+// Populate the invitation field immediately so it is never left blank when the referral panel is shown.
+initReferralPage();
+function initSettingsPage(){const p=egProfile();const uname=$('#settingsUsername');if(!uname.dataset.loaded){uname.value=p.username||'Daniel';uname.dataset.loaded='1'}$('#settingsDisplayName').textContent=uname.value||'Investor';const country=$('#settingsCountry');if(!country.options.length){EG_COUNTRIES.forEach(([n,c])=>country.add(new Option(n,n)))}country.value=p.country||'Nigeria';$('#settingsEmail').value=p.email||'';const img=$('#settingsAvatarPreview');img.src=p.avatar||('data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="#183b60"/><circle cx="50" cy="37" r="18" fill="#9bc8ed"/><path d="M17 94c3-22 15-33 33-33s30 11 33 33" fill="#9bc8ed"/></svg>'));}
+function egLoadPhoto(file){if(!file)return;if(!file.type.startsWith('image/')){toast('Please select an image.');return}const reader=new FileReader();reader.onload=()=>{const p=egProfile();egSaveProfile({...p,avatar:reader.result});$('#settingsAvatarPreview').src=reader.result;$('#avatar').innerHTML='<img alt="" src="'+reader.result+'" style="width:40px;height:40px;border-radius:50%;object-fit:cover">';toast('Profile photo saved on this device.')};reader.readAsDataURL(file)}
+['galleryPhoto','cameraPhoto'].forEach(id=>$('#'+id).addEventListener('change',e=>egLoadPhoto(e.target.files[0])));
+$('#saveProfile').addEventListener('click',async()=>{const btn=$('#saveProfile');if(btn.dataset.saving==='1')return;const old=egProfile(),username=$('#settingsUsername').value.trim();if(!username){toast('Enter a username first.');$('#settingsUsername').focus();return}const original=btn.textContent;btn.dataset.saving='1';btn.classList.add('is-saving');btn.disabled=true;btn.textContent='Saving…';try{const next={...old,username,country:$('#settingsCountry').value,email:$('#settingsEmail').value.trim()};await new Promise(resolve=>setTimeout(resolve,350));egSaveProfile(next);$('#settingsDisplayName').textContent=username;syncWelcomeName();syncTopAvatar();btn.textContent='Saved ✓';toast('Profile preferences saved on this device.');setTimeout(()=>{btn.textContent=original;btn.disabled=false;btn.classList.remove('is-saving');delete btn.dataset.saving},1400)}catch(err){btn.textContent='Save failed';toast('Could not save profile changes. Please try again.');btn.disabled=false;btn.classList.remove('is-saving');delete btn.dataset.saving;setTimeout(()=>btn.textContent=original,1500)}});
+$('#saveLogin').addEventListener('click',()=>{const email=$('#settingsEmail').value.trim(),a=$('#settingsNewPassword').value,b=$('#settingsConfirmPassword').value;if(a&&a!==b){toast('New password and confirmation do not match.');return}if(a||email){toast('Secure email and password updates need the connected authentication service. No password was stored.')}else toast('Enter the changes you want to make.')});
+$('#withdrawReferralFunds')?.addEventListener('click',()=>{const balance=document.querySelector('.balance-stat');if(balance){balance.scrollIntoView({behavior:'smooth',block:'center'});toast('Referral balance withdrawal requires a verified account connection.')}else{showPage('dashboard');toast('Open your dashboard balance to continue.')}});
+$('#copyReferralLink').addEventListener('click',async()=>{const field=$('#referralLink');const value=field.value;if(!value){toast('Your referral link is not ready yet.');return}try{await navigator.clipboard.writeText(value);toast('Referral link copied.')}catch(e){field.focus();field.select();let copied=false;try{copied=document.execCommand('copy')}catch(_){}toast(copied?'Referral link copied.':'Select and copy your referral link.')}});
+document.querySelectorAll('[data-share]').forEach(btn=>btn.addEventListener('click',async()=>{const url=$('#referralLink').value,text='Join me on ELVARIS GLOBAL: '+url;const type=btn.dataset.share;const encoded=encodeURIComponent(text),u=encodeURIComponent(url);const links={whatsapp:'https://wa.me/?text='+encoded,'whatsapp-business':'https://wa.me/?text='+encoded,facebook:'https://www.facebook.com/sharer/sharer.php?u='+u,x:'https://twitter.com/intent/tweet?text='+encoded,snapchat:'https://www.snapchat.com/scan?attachmentUrl='+u,instagram:'https://www.instagram.com/'};if(type==='native'&&navigator.share){try{await navigator.share({title:'ELVARIS GLOBAL invitation',text,url})}catch(e){}return}if(type==='sms'){location.href='sms:?body='+encoded;return}if(type==='native'){try{await navigator.clipboard.writeText(text);toast('Invitation copied. Share it in your preferred app.')}catch(e){toast('Copy your referral link to share.')}return}window.open(links[type],'_blank','noopener,noreferrer')}));
+
+
+// Supabase Auth sign-in and account creation.
+function switchAuthTab(tab){const signup=tab==='signup';$('#signInForm').hidden=signup;$('#signUpForm').hidden=!signup;$('#showSignIn').classList.toggle('active',!signup);$('#showSignUp').classList.toggle('active',signup);$('#loginError').textContent='';$('#signupError').textContent=''}
+$('#showSignIn').addEventListener('click',()=>switchAuthTab('signin'));$('#showSignUp').addEventListener('click',()=>switchAuthTab('signup'));
+document.querySelectorAll('[data-eye]').forEach(btn=>btn.addEventListener('click',()=>{const field=$('#'+btn.dataset.eye);if(!field||!['loginPassword','signupPassword'].includes(field.id))return;const show=field.type==='password';field.type=show?'text':'password';btn.setAttribute('aria-label',show?'Hide password':'Show password');btn.setAttribute('aria-pressed',String(show));btn.innerHTML=show?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.2A10.8 10.8 0 0 1 12 6c6.1 0 9.5 6 9.5 6a16 16 0 0 1-3 3.5M6.2 6.3C3.8 7.8 2.5 12 2.5 12s3.4 6 9.5 6c1.2 0 2.3-.2 3.3-.6"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';}));
+function setDemoSession(user){localStorage.setItem('eg_demo_session_v1',JSON.stringify({email:user.email,createdAt:Date.now()}));const old=egProfile();egSaveProfile({...old,fullName:user.fullName||old.fullName||'',username:user.username||old.username||'Investor',country:user.country||old.country||'',email:user.email,referralCode:user.referralCode||old.referralCode||createReferralCode()});syncWelcomeName();const av=$('#avatar');if(av){if(egProfile().avatar)av.innerHTML='<img alt="" src="'+egProfile().avatar+'" style="width:40px;height:40px;border-radius:50%;object-fit:cover">';else av.textContent=(user.username||'U').slice(0,1).toUpperCase()}document.body.classList.remove('auth-state','home-state');document.body.classList.add('dashboard-state');showPage('Dashboard')}
+$('#signUpForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const fullName=$('#signupName').value.trim(),username=$('#signupUsername').value.trim(),country=$('#signupCountry').value,email=$('#signupEmail').value.trim().toLowerCase(),confirmEmail=$('#signupConfirmEmail').value.trim().toLowerCase(),password=$('#signupPassword').value,confirmPassword=$('#signupConfirmPassword').value,err=$('#signupError'),btn=$('#signUpForm button[type="submit"]');
+ err.style.color='';err.textContent='';
+ if(!supabaseClient){err.textContent='Supabase could not load. Check your connection and refresh.';return}
+ if(email!==confirmEmail){err.textContent='Email addresses do not match.';return}
+ if(password!==confirmPassword){err.textContent='Passwords do not match.';return}
+ if(password.length<8){err.textContent='Use at least 8 characters for your password.';return}
+ const originalLabel=btn.textContent;btn.disabled=true;btn.textContent='CREATING ACCOUNT…';btn.setAttribute('aria-busy','true');
+ try{
+  const referralCode=createReferralCode(),referredBy=$('#signupReferral').value.trim().toUpperCase();
+  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name:fullName,username,country,referral_code:referralCode,referred_by:referredBy}}});
+  if(error) throw error;
+  if(data.session){setDemoSession({fullName,username,country,email,referralCode});toast('Account created successfully.');}
+  else{err.style.color='#9fe3c9';err.textContent='Account created successfully. Check your Gmail app for the confirmation email, confirm your email address, then return here and log in.';}
+ }catch(error){err.style.color='#ffb6c0';err.textContent=explainSupabaseConnectionError(error);}
+ finally{btn.disabled=false;btn.textContent=originalLabel;btn.removeAttribute('aria-busy');}
+});
+$('#signInForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const email=$('#loginEmail').value.trim().toLowerCase(),password=$('#loginPassword').value,err=$('#loginError'),btn=$('#signInForm').querySelector('button[type=submit]');
+ const original=btn?.textContent||'Sign In';err.textContent='';
+ if(!supabaseClient){err.textContent='Could not load secure sign-in. Check your internet connection and refresh.';return}
+ if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true');btn.textContent='Signing in…'}
+ try{
+  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  const meta=data.user?.user_metadata||{};
+  setDemoSession({email,fullName:meta.full_name||'',username:meta.username||'Investor',country:meta.country||'',referralCode:meta.referral_code||createReferralCode()});
+  // Authentication succeeded; a later profile/data refresh must not misreport it as a failed login.
+  try{if(window.ELVARIS_BACKEND?.refresh)await window.ELVARIS_BACKEND.refresh();toast('Signed in successfully.');}
+  catch(refreshError){console.warn('Signed in, but account data refresh failed:',refreshError);toast('Signed in. Some account data could not load; check your connection and refresh.');}
+ }catch(error){err.textContent=explainSupabaseConnectionError(error)}
+ finally{if(btn){btn.disabled=false;btn.removeAttribute('aria-busy');btn.textContent=original}}
+});
+
+// Authentication header navigation.
+document.getElementById('authBackHome')?.addEventListener('click',()=>{
+  document.body.classList.remove('auth-state','dashboard-state');
+  document.body.classList.add('home-state');
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+// Public homepage and authentication entry points.
+const originalLogo=document.querySelector('.brand img');if(originalLogo&&originalLogo.src){['homeLogo','footerLogo'].forEach(id=>{const im=document.getElementById(id);if(im){im.src=originalLogo.src;const fallback=im.nextElementSibling;if(fallback)fallback.style.display='none'}});const mark=document.querySelector('.auth-brand-mark');if(mark){mark.innerHTML='<img alt="" src="'+originalLogo.src+'" style="width:100%;height:100%;object-fit:contain">';mark.style.background='transparent';mark.style.border='0'}}
+function openAuth(tab){document.body.classList.remove('home-state','dashboard-state');document.body.classList.add('auth-state');switchAuthTab(tab==='signup'?'signup':'signin');window.scrollTo({top:0,behavior:'smooth'});}
+document.querySelectorAll('[data-open-auth]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();openAuth(el.dataset.openAuth)}));
+$('#homeMenu')?.addEventListener('click',()=>$('#homeLinks').classList.toggle('open'));
+document.querySelectorAll('#homeLinks a').forEach(a=>a.addEventListener('click',()=>$('#homeLinks').classList.remove('open')));
+document.querySelectorAll('[data-market-info]').forEach(b=>b.addEventListener('click',()=>{document.getElementById('markets').scrollIntoView({behavior:'smooth'});}));
+const incomingRef=new URLSearchParams(location.search).get('ref');if(incomingRef&&/^([A-Z]{2})\d{5}$/i.test(incomingRef)){const refField=$('#signupReferral');if(refField)refField.value=incomingRef.toUpperCase();try{sessionStorage.setItem('eg_incoming_ref',incomingRef.toUpperCase())}catch(e){}}
+const countryField=$('#signupCountry');
+const forgot=document.createElement('button');
+forgot.type='button';forgot.className='auth-forgot';forgot.textContent='Forgot password?';
+forgot.addEventListener('click',()=>{
+  let modal=document.getElementById('passwordRecoveryModal');
+  if(modal)return;
+  modal=document.createElement('div');modal.id='passwordRecoveryModal';
+  modal.style.cssText='position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:18px;background:#020a18e8;backdrop-filter:blur(10px)';
+  modal.innerHTML=`<div id="recoveryCard" style="width:min(430px,100%);padding:24px;border:1px solid #63baff55;border-radius:20px;background:linear-gradient(145deg,#102b49,#071321);box-shadow:0 25px 80px #0009;color:#eaf3ff">
+    <div style="font:900 19px Manrope,Arial;letter-spacing:2px;color:#e5f2ff">ELVARIS <span style="color:#65baff">GLOBAL</span></div>
+    <div style="font:800 21px Manrope,Arial;margin:20px 0 7px">Reset your password</div>
+    <p style="font-size:12px;color:#a9bfd5;line-height:1.6;margin:0 0 16px">Enter your account email. We will send you a six-digit security code.</p>
+    <input id="recoveryEmail" type="email" autocomplete="email" placeholder="Email address" style="box-sizing:border-box;width:100%;padding:13px;border-radius:10px;border:1px solid #8ebde555;background:#031426;color:#fff">
+    <div id="recoveryMessage" role="status" style="min-height:18px;color:#ffb6c0;font-size:11px;margin-top:9px"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" id="recoveryCancel" class="home-btn">CANCEL</button><button type="button" id="recoverySend" class="home-btn primary">SEND CODE</button></div>
+  </div>`;
+  document.body.appendChild(modal);
+  const card=()=>document.getElementById('recoveryCard');
+  const close=()=>modal.remove();
+  const showMessage=(msg)=>{const el=document.getElementById('recoveryMessage');if(el)el.textContent=msg;};
+  document.getElementById('recoveryEmail').value=document.getElementById('loginEmail')?.value.trim()||'';
+  document.getElementById('recoveryCancel').onclick=close;
+  document.getElementById('recoverySend').onclick=async()=>{
+    const email=document.getElementById('recoveryEmail').value.trim();
+    if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showMessage('Enter a valid email address.');return;}
+    if(!supabaseClient){showMessage('Secure sign-in could not load. Refresh and try again.');return;}
+    const btn=document.getElementById('recoverySend');btn.disabled=true;btn.textContent='SENDING…';
+    const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+    if(error){showMessage(error.message);btn.disabled=false;btn.textContent='SEND CODE';return;}
+    card().innerHTML=`<div style="font:900 19px Manrope,Arial;letter-spacing:2px;color:#e5f2ff">ELVARIS <span style="color:#65baff">GLOBAL</span></div>
+      <div style="font:800 21px Manrope,Arial;margin:20px 0 7px">Verify your code</div>
+      <p style="font-size:12px;color:#a9bfd5;line-height:1.6">Enter the six-digit code sent to <b style="color:#fff"></b>.</p>
+      <input id="recoveryToken" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="box-sizing:border-box;width:100%;padding:15px;border-radius:10px;border:1px solid #56a9e8;background:#031426;color:#fff;text-align:center;font-size:24px;letter-spacing:9px">
+      <div id="recoveryMessage" role="status" style="min-height:18px;color:#ffb6c0;font-size:11px;margin-top:9px"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" id="recoveryCancel" class="home-btn">CANCEL</button><button type="button" id="recoveryVerify" class="home-btn primary">VERIFY CODE</button></div>`;
+    card().querySelector('p b').textContent=email;
+    document.getElementById('recoveryCancel').onclick=close;
+    document.getElementById('recoveryVerify').onclick=async()=>{
+      const token=document.getElementById('recoveryToken').value.trim();
+      if(!/^\d{6}$/.test(token)){showMessage('Enter the six-digit code from your email.');return;}
+      const verifyBtn=document.getElementById('recoveryVerify');verifyBtn.disabled=true;verifyBtn.textContent='VERIFYING…';
+      const {error:verifyError}=await supabaseClient.auth.verifyOtp({email,token,type:'recovery'});
+      if(verifyError){showMessage(verifyError.message);verifyBtn.disabled=false;verifyBtn.textContent='VERIFY CODE';return;}
+      card().innerHTML=`<div style="font:900 19px Manrope,Arial;letter-spacing:2px;color:#e5f2ff">ELVARIS <span style="color:#65baff">GLOBAL</span></div>
+        <div style="font:800 21px Manrope,Arial;margin:20px 0 7px">Create a new password</div>
+        <p style="font-size:12px;color:#a9bfd5;line-height:1.6">Your code is verified. Choose a strong new password.</p>
+        <input id="recoveryNewPassword" type="password" autocomplete="new-password" placeholder="New password" style="box-sizing:border-box;width:100%;padding:13px;margin-bottom:10px;border-radius:10px;border:1px solid #8ebde555;background:#031426;color:#fff">
+        <input id="recoveryConfirmPassword" type="password" autocomplete="new-password" placeholder="Confirm new password" style="box-sizing:border-box;width:100%;padding:13px;border-radius:10px;border:1px solid #8ebde555;background:#031426;color:#fff">
+        <div id="recoveryMessage" role="status" style="min-height:18px;color:#ffb6c0;font-size:11px;margin-top:9px"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" id="recoveryCancel" class="home-btn">CANCEL</button><button type="button" id="recoveryUpdate" class="home-btn primary">UPDATE PASSWORD</button></div>`;
+      document.getElementById('recoveryCancel').onclick=close;
+      document.getElementById('recoveryUpdate').onclick=async()=>{
+        const password=document.getElementById('recoveryNewPassword').value;
+        const confirm=document.getElementById('recoveryConfirmPassword').value;
+        if(password.length<8){showMessage('Use at least 8 characters for your new password.');return;}
+        if(password!==confirm){showMessage('The passwords do not match.');return;}
+        const updateBtn=document.getElementById('recoveryUpdate');updateBtn.disabled=true;updateBtn.textContent='UPDATING…';
+        const {error:updateError}=await supabaseClient.auth.updateUser({password});
+        if(updateError){showMessage(updateError.message);updateBtn.disabled=false;updateBtn.textContent='UPDATE PASSWORD';return;}
+        card().innerHTML=`<div style="text-align:center;padding:12px 0"><div style="font:900 19px Manrope,Arial;letter-spacing:2px;color:#e5f2ff">ELVARIS <span style="color:#65baff">GLOBAL</span></div><div style="font-size:34px;color:#53d69a;margin:24px 0">✓</div><div style="font:800 20px Manrope,Arial">Password updated</div><p style="font-size:12px;color:#a9bfd5;line-height:1.6">Your password has been changed successfully. You can now sign in with your new password.</p><button type="button" id="recoveryDone" class="home-btn primary">DONE</button></div>`;
+        document.getElementById('recoveryDone').onclick=close;
+      };
+    };
+  };
+});
+const loginPass=$('#loginPassword')?.closest('.auth-field');if(loginPass)loginPass.appendChild(forgot);
+const remember=document.createElement('div');remember.className='auth-options';remember.innerHTML='<label><input type="checkbox" id="rememberDemo"> Remember me</label><span style="font-size:10px;color:#718ba6">Private account access</span>';if(loginPass)loginPass.after(remember);
+
+const signupReferral=$('#signupReferral');if(signupReferral&&!signupReferral.value){try{signupReferral.value=sessionStorage.getItem('eg_incoming_ref')||''}catch(e){}}
+
+$('#authYear').textContent=new Date().getFullYear();
+document.body.classList.remove('dashboard-state','auth-state');
+document.body.classList.add('home-state');
+
+// Restore the dashboard only after Supabase confirms a valid session.
+// Switching apps, refreshing, or returning through browser history must not
+// silently sign the customer out or leave an authenticated customer on Home.
+async function restoreSupabaseSessionUi(){
+  const client=window.supabaseClient;
+  if(!client?.auth?.getSession)return;
+  try{
+    const {data,error}=await client.auth.getSession();
+    if(error)throw error;
+    const user=data?.session?.user;
+    if(!user){
+      try{localStorage.removeItem('eg_demo_session_v1')}catch(_){}
+      return;
+    }
+    const meta=user.user_metadata||{};
+    setDemoSession({
+      email:user.email||'',
+      fullName:meta.full_name||'',
+      username:meta.username||'Investor',
+      country:meta.country||'',
+      referralCode:meta.referral_code||''
+    });
+  }catch(error){
+    console.warn('Could not restore the authenticated session:',error);
+  }
+}
+window.addEventListener('pageshow',restoreSupabaseSessionUi);
+restoreSupabaseSessionUi();
+
+

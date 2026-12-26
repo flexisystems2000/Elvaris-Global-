@@ -1898,7 +1898,7 @@ window.addEventListener('pageshow',()=>{document.body.classList.remove('dashboar
  if(!modal||!cancel||!confirm)return;
  let returnFocus=null;
  const close=()=>{modal.hidden=true;modal.setAttribute('aria-hidden','true');document.body.style.overflow='';if(returnFocus)returnFocus.focus();};
- const performLogout=()=>{localStorage.removeItem('eg_demo_session_v1');if(typeof closeNavigationMenu==='function')closeNavigationMenu();close();if(typeof openAuth==='function')openAuth('signin');else{document.body.classList.remove('dashboard-state','home-state');document.body.classList.add('auth-state');if(typeof switchAuthTab==='function')switchAuthTab('signin');window.scrollTo({top:0,behavior:'smooth'});}if(typeof toast==='function')toast('You have signed out.');};
+ const performLogout=async()=>{const label=confirm.textContent;confirm.disabled=true;confirm.textContent='Signing out…';try{const client=window.supabaseClient;if(!client?.auth)throw new Error('Secure sign-out is unavailable. Please check your connection and try again.');const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;localStorage.removeItem('eg_demo_session_v1');if(typeof closeNavigationMenu==='function')closeNavigationMenu();close();if(typeof openAuth==='function')openAuth('signin');else{document.body.classList.remove('dashboard-state','home-state');document.body.classList.add('auth-state');if(typeof switchAuthTab==='function')switchAuthTab('signin');window.scrollTo({top:0,behavior:'smooth'});}if(typeof toast==='function')toast('You have signed out.');}catch(error){if(typeof toast==='function')toast('Could not sign out: '+(error?.message||'Please try again.'));else console.error('Sign-out failed:',error);}finally{confirm.disabled=false;confirm.textContent=label;}};
  document.addEventListener('click',event=>{
    const link=event.target&&event.target.closest?event.target.closest('a.nav-link[data-page="Logout"]'):null;
    if(!link)return;
@@ -1964,7 +1964,7 @@ window.addEventListener('pageshow',()=>{document.body.classList.remove('dashboar
  $('#markAllRead')?.addEventListener('click',async e=>{e.preventDefault();e.stopImmediatePropagation();if(!currentUser)return;const {error}=await sb.from('eg_notifications').update({read_at:new Date().toISOString()}).eq('user_id',currentUser.id).is('read_at',null);if(error)toastMsg('Could not mark notifications read: '+error.message);else await loadNotices()},true);
  async function refresh(){try{await session();if(!currentUser){toastMsg('Please sign in to refresh your account.');return}const settlement=await sb.rpc('eg_settle_matured_investments');if(settlement.error)console.warn('Matured investment settlement needs database migration:',settlement.error.message);const jobs=await Promise.allSettled([loadProfile(),renderUserRequests(),loadWallets(),loadPlans(),loadNotices(),renderActiveFromDatabase()]);jobs.filter(x=>x.status==='rejected').forEach(x=>console.error('Account section refresh failed:',x.reason));if(channel)sb.removeChannel(channel);channel=sb.channel('eg-user-'+currentUser.id).on('postgres_changes',{event:'*',schema:'public',table:'eg_requests',filter:'user_id=eq.'+currentUser.id},async()=>{await Promise.allSettled([renderUserRequests(),loadProfile(),renderActiveFromDatabase()])}).on('postgres_changes',{event:'*',schema:'public',table:'eg_ledger',filter:'user_id=eq.'+currentUser.id},async()=>{await Promise.allSettled([renderUserRequests(),loadProfile(),renderActiveFromDatabase()])}).on('postgres_changes',{event:'*',schema:'public',table:'eg_profiles',filter:'id=eq.'+currentUser.id},loadProfile).on('postgres_changes',{event:'*',schema:'public',table:'eg_notifications',filter:'user_id=eq.'+currentUser.id},loadNotices).on('postgres_changes',{event:'*',schema:'public',table:'eg_plans'},loadPlans).on('postgres_changes',{event:'*',schema:'public',table:'eg_wallets'},loadWallets).subscribe();}catch(e){console.error(e);toastMsg('Account data could not be refreshed: '+e.message)}}
  const incomingReferral=new URLSearchParams(location.search).get('ref');if(incomingReferral&&$('#signupReferral')&&!$('#signupReferral').value)$('#signupReferral').value=incomingReferral.toUpperCase();
- sb.auth.onAuthStateChange((_event,s)=>{currentUser=s?.user||null;if(currentUser)setTimeout(refresh,0)});session().then(u=>{if(u)refresh()}).catch(console.error);
+ sb.auth.onAuthStateChange((_event,s)=>{currentUser=s?.user||null;if(currentUser){setTimeout(refresh,0);}else{if(channel){sb.removeChannel(channel);channel=null;}document.body.classList.remove('dashboard-state');if(!document.body.classList.contains('home-state'))document.body.classList.add('auth-state');}});session().then(u=>{if(u)refresh()}).catch(console.error);
 
  async function refreshUserData(){
   if(!currentUser)await session();
@@ -2108,23 +2108,6 @@ window.smartsupp||(function(d) {
 
 </body>
 </html>
-<script id="eg-auto-logout-on-background">
-(()=>{
- let signingOut=false;
- async function lockOnBackground(){
-  if(signingOut||document.visibilityState!=='hidden')return;
-  signingOut=true;
-  try{if(window.supabaseClient?.auth)await window.supabaseClient.auth.signOut();}catch(e){console.warn('Automatic sign-out:',e.message)}
-  try{localStorage.removeItem('eg_demo_session_v1');}catch(_){}
-  document.body.classList.remove('dashboard-state');
-  document.body.classList.add('auth-state');
-  const overlay=document.getElementById('notificationOverlay');if(overlay){overlay.classList.remove('show');overlay.setAttribute('aria-hidden','true')}
-  const auth=document.querySelector('.auth-shell');if(auth){auth.style.display='block'}
-  signingOut=false;
- }
- document.addEventListener('visibilitychange',lockOnBackground);
- window.addEventListener('pagehide',()=>{try{localStorage.removeItem('eg_demo_session_v1')}catch(_){};try{window.supabaseClient?.auth?.signOut()}catch(_){}});
-})();
-</script>
+<!-- Removed: background/pagehide must not terminate a valid Supabase session. -->
 
 <style id="eg-remove-notifications-and-session-guard">#notifyBtn,.notify-wrap,#egNotificationsNav,.eg-notifications-nav,.notification-overlay{display:none!important;visibility:hidden!important;pointer-events:none!important}</style>

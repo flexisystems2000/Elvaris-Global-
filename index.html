@@ -1826,8 +1826,38 @@ const remember=document.createElement('div');remember.className='auth-options';r
 
 const signupReferral=$('#signupReferral');if(signupReferral&&!signupReferral.value){try{signupReferral.value=sessionStorage.getItem('eg_incoming_ref')||''}catch(e){}}
 
-$('#authYear').textContent=new Date().getFullYear();document.body.classList.remove('dashboard-state','auth-state');document.body.classList.add('home-state');localStorage.removeItem('eg_demo_session_v1');
-window.addEventListener('pageshow',()=>{document.body.classList.remove('dashboard-state');if(!document.body.classList.contains('auth-state'))document.body.classList.add('home-state')});
+$('#authYear').textContent=new Date().getFullYear();
+document.body.classList.remove('dashboard-state','auth-state');
+document.body.classList.add('home-state');
+
+// Restore the dashboard only after Supabase confirms a valid session.
+// Switching apps, refreshing, or returning through browser history must not
+// silently sign the customer out or leave an authenticated customer on Home.
+async function restoreSupabaseSessionUi(){
+  const client=window.supabaseClient;
+  if(!client?.auth?.getSession)return;
+  try{
+    const {data,error}=await client.auth.getSession();
+    if(error)throw error;
+    const user=data?.session?.user;
+    if(!user){
+      try{localStorage.removeItem('eg_demo_session_v1')}catch(_){}
+      return;
+    }
+    const meta=user.user_metadata||{};
+    setDemoSession({
+      email:user.email||'',
+      fullName:meta.full_name||'',
+      username:meta.username||'Investor',
+      country:meta.country||'',
+      referralCode:meta.referral_code||''
+    });
+  }catch(error){
+    console.warn('Could not restore the authenticated session:',error);
+  }
+}
+window.addEventListener('pageshow',restoreSupabaseSessionUi);
+restoreSupabaseSessionUi();
 
 
 </script>

@@ -939,6 +939,7 @@ body.auth-state .shell{max-width:none;padding:0}body.auth-state .topbar,body.aut
   <aside class="sidebar">
     <div class="side-inner">
       <div class="side-label">MAIN MENU</div>
+      <a class="nav-link eg-notifications-nav" id="egNotificationsNav" href="#notifications" aria-label="Open notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>Notifications</span><span class="eg-nav-unread" id="egNavUnread" hidden>0</span></a>
       <a class="nav-link active" href="#dashboard" data-page="Dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>Dashboard</a>
       <a class="nav-link" href="#withdraw" data-page="Withdraw"><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5"/><path d="M4 19h16"/></svg>Withdraw</a>
       <a class="nav-link" href="#deposit" data-page="Deposit"><svg viewBox="0 0 24 24"><path d="M12 21V8m-5 5 5-5 5 5"/><path d="M4 4h16"/></svg>Deposit</a>
@@ -1314,8 +1315,8 @@ function toggleDrop(id){const el=$(id);document.querySelectorAll('.dropdown').fo
 const notifyButton=$('#notifyBtn');if(notifyButton)notifyButton.addEventListener('click',openNotifications);
 document.addEventListener('click',e=>{if(!e.target.closest('.notify-wrap')&&!e.target.closest('.profile-wrap'))document.querySelectorAll('.dropdown').forEach(d=>d.classList.remove('show'))});
 
-function openNotifications(){const overlay=$('#notificationOverlay');if(!overlay)return;overlay.hidden=false;overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');document.body.classList.add('notifications-open')}
-function closeNotifications(){const overlay=$('#notificationOverlay');if(!overlay)return;overlay.classList.remove('show');overlay.setAttribute('aria-hidden','true');overlay.hidden=true;document.body.classList.remove('notifications-open')}
+function openNotifications(){const overlay=$('#notificationOverlay');if(!overlay)return;overlay.hidden=false;overlay.hidden=false;overlay.removeAttribute('hidden');overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');document.body.classList.add('notifications-open')}
+function closeNotifications(){const overlay=$('#notificationOverlay');if(!overlay)return;overlay.classList.remove('show');overlay.setAttribute('aria-hidden','true');overlay.hidden=true;overlay.hidden=true;document.body.classList.remove('notifications-open')}
 const notificationCancel=$('#notificationCancel'),notificationCancelBottom=$('#notificationCancelBottom'),notificationOverlay=$('#notificationOverlay');if(notificationCancel)notificationCancel.addEventListener('click',closeNotifications);if(notificationCancelBottom)notificationCancelBottom.addEventListener('click',closeNotifications);if(notificationOverlay)notificationOverlay.addEventListener('click',e=>{if(e.target.id==='notificationOverlay')closeNotifications()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNotifications()});
 const markAllRead=$('#markAllRead');if(markAllRead)markAllRead.addEventListener('click',()=>{const items=document.querySelectorAll('#notificationList .notification-item');if(!items.length){toast('No notifications to mark as read.');return}items.forEach(item=>item.classList.add('read'));toast('All notifications marked as read.')});
 const deleteAllNotifications=$('#deleteAllNotifications');if(deleteAllNotifications)deleteAllNotifications.addEventListener('click',()=>{const list=$('#notificationList');if(!list)return;list.innerHTML='<div class="notification-empty"><span class="notification-empty-icon">✓</span><strong>No notification yet</strong><p>New account updates will appear here.</p></div>';toast('Notifications cleared on this device.')});
@@ -2073,6 +2074,10 @@ window.smartsupp||(function(d) {
 #referralPage .ref-link-line { display:flex!important; width:100%!important; max-width:100%!important; min-width:0!important; flex-direction:row!important; }
 #referralPage .ref-link-line input { display:block!important; visibility:visible!important; opacity:1!important; flex:1 1 0!important; width:1px!important; min-width:0!important; }
 #referralPage .ref-link-line .copy-btn { display:inline-flex!important; flex:0 0 auto!important; }
+/* Keep notification entry points visible; the panel itself is shown only while open. */
+#notifyBtn{display:inline-flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+#egNotificationsNav{display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:10px}
+#notificationOverlay[hidden]{display:none!important}
 /* Notifications become a complete, opaque full-screen message centre, not a blurred half-modal. */
 #notificationOverlay { position:fixed!important; inset:0!important; z-index:100500!important; display:none; align-items:stretch!important; justify-content:stretch!important; padding:0!important; background:#061426!important; backdrop-filter:none!important; -webkit-backdrop-filter:none!important; }
 #notificationOverlay.show { display:flex!important; }
@@ -2111,13 +2116,13 @@ window.smartsupp||(function(d) {
   }
   function openNotifications(){
     if(!overlay)return;
-    overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');
+    overlay.hidden=false;overlay.removeAttribute('hidden');overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');
     document.body.style.overflow='hidden';
     updateNavBadge();
   }
   function closeNotifications(){
     if(!overlay)return;
-    overlay.classList.remove('show');overlay.setAttribute('aria-hidden','true');
+    overlay.classList.remove('show');overlay.setAttribute('aria-hidden','true');overlay.hidden=true;
     document.body.style.overflow='';
   }
   if(nav){nav.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();openNotifications();document.body.classList.add('notifications-open');},true);}

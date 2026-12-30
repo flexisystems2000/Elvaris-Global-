@@ -93,7 +93,9 @@ function showPage(page){
   if(target==='other'){
     toast((page||'This')+' section will be available in a later update.');
   }else{
-    history.replaceState(null,'','#'+(target==='transactions'?'transactions':target));
+    const routeMap={dashboard:'/dashboard',withdraw:'/withdraw',deposit:'/deposit',transactions:'/transactions',plans:'/plans',active:'/active',referral:'/referral',settings:'/settings'};
+    const nextPath=routeMap[target]||'/dashboard';
+    if(window.location.pathname!==nextPath)history.pushState({page:target},'',nextPath);
   }
   if(target==='referral' && typeof initReferralPage==='function') initReferralPage();
   if(target==='settings' && typeof initSettingsPage==='function') initSettingsPage();
@@ -103,6 +105,14 @@ function showPage(page){
   if(target==='transactions'){if(typeof window.refreshUserData==='function')window.refreshUserData().catch(e=>toast('Could not load transaction history: '+e.message));else if(typeof renderTransactions==='function')renderTransactions();}
   window.scrollTo({top:0,behavior:'smooth'});
 }
+function pageFromPath(pathname){
+ const path=String(pathname||'/').replace(/\\/+$/,'')||'/';
+ const map={'/dashboard':'dashboard','/withdraw':'withdraw','/deposit':'deposit','/transactions':'transactions','/plans':'plans','/active':'active','/referral':'referral','/settings':'settings'};
+ return map[path]||null;
+}
+window.addEventListener('popstate',()=>{const page=pageFromPath(window.location.pathname);if(page)showPage(page);});
+const initialRoute=pageFromPath(window.location.pathname);
+if(initialRoute && window.location.pathname!=='/')showPage(initialRoute);
 function closeNavigationMenu(){
   layout.classList.remove('sidebar-on');
   menuBtn.classList.remove('menu-open');

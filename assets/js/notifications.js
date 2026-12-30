@@ -11,6 +11,7 @@
   const dot = document.querySelector('.notify-dot');
 
   if (!client || !overlay || !list) return;
+  list.setAttribute('aria-live', 'polite');
 
   let activeUserId = null;
   let refreshInProgress = false;
@@ -236,8 +237,10 @@
   client.auth.onAuthStateChange((_event, session) => {
     activeUserId = session?.user?.id || null;
     setUnreadCount(0);
-    if (session?.user) loadNotifications();
-    else showMessage('Sign in to continue', 'Your account notifications will appear here after you sign in.', 'i');
+    window.setTimeout(() => {
+      if (session?.user) loadNotifications();
+      else showMessage('Sign in to continue', 'Your account notifications will appear here after you sign in.', 'i');
+    }, 0);
   });
 
   loadNotifications();

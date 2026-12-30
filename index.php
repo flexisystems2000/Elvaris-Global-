@@ -187,16 +187,16 @@ header('X-Content-Type-Options: nosniff');
     <div class="side-inner">
       <div class="side-label">MAIN MENU</div>
       <a class="nav-link eg-notifications-nav" id="egNotificationsNav" href="#notifications" aria-label="Open notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>Notifications</span><span class="eg-nav-unread" id="egNavUnread" hidden>0</span></a>
-      <a class="nav-link active" href="#dashboard" data-page="Dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>Dashboard</a>
-      <a class="nav-link" href="#withdraw" data-page="Withdraw"><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5"/><path d="M4 19h16"/></svg>Withdraw</a>
-      <a class="nav-link" href="#deposit" data-page="Deposit"><svg viewBox="0 0 24 24"><path d="M12 21V8m-5 5 5-5 5 5"/><path d="M4 4h16"/></svg>Deposit</a>
-      <a class="nav-link" href="#transactions" data-page="Transaction History"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><path d="M8 3v4m8 3v4m-8 3v4"/></svg>Transaction History</a>
-      <a class="nav-link" href="#plans" data-page="Investment Plans"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 6-7"/></svg>Investment Plans</a>
-      <a class="nav-link" href="#active" data-page="Active Investment"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Active Investment</a>
-      <a class="nav-link" href="#referral" data-page="Referral"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 8h4m-2-2v8"/></svg>Referral Link</a>
+      <a class="nav-link active" href="/dashboard" data-page="Dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>Dashboard</a>
+      <a class="nav-link" href="/withdraw" data-page="Withdraw"><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5"/><path d="M4 19h16"/></svg>Withdraw</a>
+      <a class="nav-link" href="/deposit" data-page="Deposit"><svg viewBox="0 0 24 24"><path d="M12 21V8m-5 5 5-5 5 5"/><path d="M4 4h16"/></svg>Deposit</a>
+      <a class="nav-link" href="/transactions" data-page="Transaction History"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><path d="M8 3v4m8 3v4m-8 3v4"/></svg>Transaction History</a>
+      <a class="nav-link" href="/plans" data-page="Investment Plans"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 6-7"/></svg>Investment Plans</a>
+      <a class="nav-link" href="/active" data-page="Active Investment"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Active Investment</a>
+      <a class="nav-link" href="/referral" data-page="Referral"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 8h4m-2-2v8"/></svg>Referral Link</a>
       <div class="side-label" style="margin-top:12px">PREFERENCES</div>
-      <a class="nav-link" href="#settings" data-page="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-3l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.5-2.6 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.5-2.6 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h3l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.5 2.6-1.4 1.1a7 7 0 0 1 0 1.7Z"/></svg>Settings</a>
-      <a class="nav-link logout" href="#logout" data-page="Logout"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>Logout</a>
+      <a class="nav-link" href="/settings" data-page="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-3l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.5-2.6 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.5-2.6 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h3l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.5 2.6-1.4 1.1a7 7 0 0 1 0 1.7Z"/></svg>Settings</a>
+      <a class="nav-link logout" href="/logout" data-page="Logout"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>Logout</a>
     </div>
   </aside>
 

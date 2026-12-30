@@ -8,6 +8,23 @@ header('X-Content-Type-Options: nosniff');
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#061326">
+<meta name="description" content="Explore global financial markets, discover investment opportunities, and manage your financial journey with ELVARIS GLOBAL.">
+<link rel="canonical" href="https://elvarisglobals.com/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1">
+<link rel="shortcut icon" href="/favicon.svg?v=1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ELVARIS GLOBAL">
+<meta property="og:title" content="ELVARIS GLOBAL | A Clearer View of Global Markets">
+<meta property="og:description" content="Explore global financial markets, discover investment opportunities, and manage your financial journey with ELVARIS GLOBAL.">
+<meta property="og:url" content="https://elvarisglobals.com/">
+<meta property="og:image" content="https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?auto=format&amp;fit=crop&amp;w=1200&amp;h=630&amp;q=85">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Planet Earth from space representing global markets">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ELVARIS GLOBAL | A Clearer View of Global Markets">
+<meta name="twitter:description" content="Explore global financial markets and manage your financial journey with ELVARIS GLOBAL.">
+<meta name="twitter:image" content="https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?auto=format&amp;fit=crop&amp;w=1200&amp;h=630&amp;q=85">
 <title>ELVARIS GLOBAL | Investment Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

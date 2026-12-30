@@ -106,7 +106,7 @@ function showPage(page){
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function pageFromPath(pathname){
- const path=String(pathname||'/').replace(/\\/+$/,'')||'/';
+ const path=String(pathname||'/').replace(/\/+$/,'')||'/';
  const map={'/dashboard':'dashboard','/withdraw':'withdraw','/deposit':'deposit','/transactions':'transactions','/plans':'plans','/active':'active','/referral':'referral','/settings':'settings'};
  return map[path]||null;
 }

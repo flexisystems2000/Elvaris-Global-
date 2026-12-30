@@ -95,13 +95,10 @@
     refreshInProgress = true;
     try {
       await getUser();
-      const { data, error } = await client
-        .from('eg_notifications')
-        .select('id,user_id,title,message,action_url,read_at,created_at,is_admin_notice')
-        .order('created_at', { ascending: false })
-        .limit(100);
-      if (error) throw error;
-      await renderNotifications(data || []);
+      const response = await fetch('/api/data?table=eg_notifications&query='+encodeURIComponent('select=id,user_id,title,message,action_url,read_at,created_at,is_admin_notice&order=created_at.desc&limit=100'), {credentials:'same-origin',headers:{'Accept':'application/json'}});
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || 'Could not load notifications.');
+      await renderNotifications(Array.isArray(payload.data) ? payload.data : []);
     } catch (error) {
       console.error('Could not load account notifications:', error);
       showMessage('Notifications unavailable', error?.message || 'Please refresh and try again.', '!');

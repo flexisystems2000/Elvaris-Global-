@@ -17,6 +17,15 @@ const supabaseClient=window.supabase?.createClient(
   {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'},global:{fetch:supabaseRetryFetch}}
 );
 window.supabaseClient=supabaseClient;
+async function egBridgeSession(session){
+  if(!session?.access_token||!session?.refresh_token)throw new Error('Authentication session is incomplete.');
+  const response=await fetch('/api/bridge',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({access_token:session.access_token,refresh_token:session.refresh_token,expires_in:session.expires_in||3600})});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(payload.error||'Could not establish the secure PHP session.');
+  window.ELVARIS_PHP_SESSION=payload;
+  return payload;
+}
+
 function explainSupabaseConnectionError(error){
   const message=String(error?.message||error||'');
   if(error instanceof TypeError||/failed to fetch|networkerror|load failed/i.test(message)){
@@ -464,7 +473,7 @@ $('#signUpForm').addEventListener('submit',async e=>{
   const referralCode=createReferralCode(),referredBy=$('#signupReferral').value.trim().toUpperCase();
   const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:EG_CANONICAL_ORIGIN+'/',data:{full_name:fullName,username,country,referral_code:referralCode,referred_by:referredBy}}});
   if(error) throw error;
-  if(data.session){setDemoSession({fullName,username,country,email,referralCode});toast('Account created successfully.');}
+  if(data.session){await egBridgeSession(data.session);setDemoSession({fullName,username,country,email,referralCode});toast('Account created successfully.');}
   else{err.style.color='#9fe3c9';err.textContent='Account created successfully. Check your Gmail app for the confirmation email, confirm your email address, then return here and log in.';}
  }catch(error){err.style.color='#ffb6c0';err.textContent=explainSupabaseConnectionError(error);}
  finally{btn.disabled=false;btn.textContent=originalLabel;btn.removeAttribute('aria-busy');}

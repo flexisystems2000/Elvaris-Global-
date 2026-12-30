@@ -193,7 +193,7 @@ header('X-Content-Type-Options: nosniff');
       <a class="nav-link" href="#plans" data-page="Investment Plans"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 6-7"/></svg>Investment Plans</a>
       <a class="nav-link" href="#active" data-page="Active Investment"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Active Investment</a>
       <a class="nav-link" href="#referral" data-page="Referral"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 8h4m-2-2v8"/></svg>Referral Link</a>
-\n      <div class="side-label" style="margin-top:12px">PREFERENCES</div>
+      <div class="side-label" style="margin-top:12px">PREFERENCES</div>
       <a class="nav-link" href="#settings" data-page="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-3l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.5-2.6 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.5-2.6 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h3l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.5 2.6-1.4 1.1a7 7 0 0 1 0 1.7Z"/></svg>Settings</a>
       <a class="nav-link logout" href="#logout" data-page="Logout"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>Logout</a>
     </div>

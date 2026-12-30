@@ -411,7 +411,7 @@ function applyReferralInvite(){
   }catch(e){}
 }
 applyReferralInvite();
-function initReferralPage(){const p=egProfile();let code=p.referralCode;if(!code||!/^([A-Z]{2})\d{5}$/.test(code)){code=createReferralCode();egSaveProfile({...p,referralCode:code})}$('#referralCode').textContent=code;const invite=new URL('https://elvarglobal.netlify.app/');invite.searchParams.set('ref',code);const link=invite.href;$('#referralLink').value=link;}
+function initReferralPage(){const p=egProfile();let code=p.referralCode;if(!code||!/^([A-Z]{2})\d{5}$/.test(code)){code=createReferralCode();egSaveProfile({...p,referralCode:code})}$('#referralCode').textContent=code;const invite=new URL(window.location.origin+'/');invite.searchParams.set('ref',code);const link=invite.href;$('#referralLink').value=link;}
 // Populate the invitation field immediately so it is never left blank when the referral panel is shown.
 initReferralPage();
 function initSettingsPage(){const p=egProfile();const uname=$('#settingsUsername');if(!uname.dataset.loaded){uname.value=p.username||'Daniel';uname.dataset.loaded='1'}$('#settingsDisplayName').textContent=uname.value||'Investor';const country=$('#settingsCountry');if(!country.options.length){EG_COUNTRIES.forEach(([n,c])=>country.add(new Option(n,n)))}country.value=p.country||'Nigeria';$('#settingsEmail').value=p.email||'';const img=$('#settingsAvatarPreview');img.src=p.avatar||('data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="#183b60"/><circle cx="50" cy="37" r="18" fill="#9bc8ed"/><path d="M17 94c3-22 15-33 33-33s30 11 33 33" fill="#9bc8ed"/></svg>'));}
@@ -440,7 +440,7 @@ $('#signUpForm').addEventListener('submit',async e=>{
  const originalLabel=btn.textContent;btn.disabled=true;btn.textContent='CREATING ACCOUNT…';btn.setAttribute('aria-busy','true');
  try{
   const referralCode=createReferralCode(),referredBy=$('#signupReferral').value.trim().toUpperCase();
-  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name:fullName,username,country,referral_code:referralCode,referred_by:referredBy}}});
+  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+'/',data:{full_name:fullName,username,country,referral_code:referralCode,referred_by:referredBy}}});
   if(error) throw error;
   if(data.session){setDemoSession({fullName,username,country,email,referralCode});toast('Account created successfully.');}
   else{err.style.color='#9fe3c9';err.textContent='Account created successfully. Check your Gmail app for the confirmation email, confirm your email address, then return here and log in.';}

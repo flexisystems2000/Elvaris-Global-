@@ -142,6 +142,19 @@ if ($path === 'refresh' && $method === 'POST') {
 }
 if ($path === 'data' && $method === 'GET') {
     if (empty($_SESSION['access_token'])) eg_json(['error'=>'Authentication required'], 401);
+    if ((int)($_SESSION['expires_at'] ?? 0) <= time() + 60) {
+        $refresh = (string)($_SESSION['refresh_token'] ?? '');
+        if ($refresh === '') eg_json(['error'=>'Session expired. Please sign in again.'], 401);
+        [$refreshStatus, $fresh] = eg_http($base.'/auth/v1/token?grant_type=refresh_token', 'POST', $key, null, ['refresh_token'=>$refresh]);
+        if ($refreshStatus < 200 || $refreshStatus >= 300 || empty($fresh['access_token'])) {
+            $_SESSION = [];
+            eg_json(['error'=>'Session expired. Please sign in again.'], 401);
+        }
+        $_SESSION['access_token'] = $fresh['access_token'];
+        $_SESSION['refresh_token'] = $fresh['refresh_token'] ?? $refresh;
+        $_SESSION['expires_at'] = time() + (int)($fresh['expires_in'] ?? 3600);
+        if (!empty($fresh['user'])) $_SESSION['user'] = $fresh['user'];
+    }
     $table = (string)($_GET['table'] ?? '');
     if (!in_array($table, EG_ALLOWED_TABLES, true)) eg_json(['error'=>'Data resource not allowed'], 400);
     $query = (string)($_GET['query'] ?? 'select=*');

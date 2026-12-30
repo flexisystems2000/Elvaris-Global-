@@ -77,7 +77,27 @@ session_start();
 
 $path = trim((string)($_GET['action'] ?? ''), '/');
 $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+if ($path === 'session' && $method === 'GET') {
+    if (!isset($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    eg_json(eg_session_payload());
+}
 [$base, $key] = eg_config();
+
+if ($path === 'bridge' && $method === 'POST') {
+    $in = eg_input();
+    $access = trim((string)($in['access_token'] ?? ''));
+    $refresh = trim((string)($in['refresh_token'] ?? ''));
+    if ($access === '' || $refresh === '') eg_json(['error'=>'Authentication session is incomplete'], 422);
+    [$status, $user] = eg_http($base.'/auth/v1/user', 'GET', $key, $access);
+    if ($status < 200 || $status >= 300 || empty($user['id'])) eg_json(['error'=>'Could not verify the signed-in account'], 401);
+    session_regenerate_id(true);
+    $_SESSION['access_token'] = $access;
+    $_SESSION['refresh_token'] = $refresh;
+    $_SESSION['expires_at'] = time() + max(60, (int)($in['expires_in'] ?? 3600));
+    $_SESSION['user'] = $user;
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    eg_json(eg_session_payload());
+}
 
 if ($path === 'session' && $method === 'GET') {
     if (!isset($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));

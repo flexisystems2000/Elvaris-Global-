@@ -99,10 +99,6 @@ if ($path === 'bridge' && $method === 'POST') {
     eg_json(eg_session_payload());
 }
 
-if ($path === 'session' && $method === 'GET') {
-    if (!isset($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
-    eg_json(eg_session_payload());
-}
 if ($path === 'login' && $method === 'POST') {
     $in = eg_input();
     $email = strtolower(trim((string)($in['email'] ?? '')));

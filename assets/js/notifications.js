@@ -70,66 +70,16 @@
     }).format(date);
   }
 
-  function renderNotifications(rows) {
-    list.replaceChildren();
-    if (!rows.length) {
-      showMessage('You’re all caught up', 'New account updates will appear here.');
-      return;
-    }
-
+  async function renderNotifications(rows) {
     const unread = rows.filter(row => !row.read_at && row.user_id === activeUserId).length;
     setUnreadCount(unread);
     if (markAllButton) markAllButton.hidden = unread === 0;
-
-    rows.forEach(row => {
-      const item = document.createElement('article');
-      item.className = 'notification-item' + (row.read_at ? ' read' : ' unread');
-      item.dataset.notificationId = row.id;
-
-      const headingRow = document.createElement('div');
-      headingRow.className = 'eg-notification-row';
-
-      const heading = document.createElement('h3');
-      heading.className = 'eg-notification-title';
-      heading.textContent = row.title || 'Account update';
-
-      const status = document.createElement('span');
-      status.className = 'eg-notification-status';
-      status.textContent = row.is_admin_notice && !row.user_id ? 'Admin notice' : (row.read_at ? 'Read' : 'New');
-      headingRow.append(heading, status);
-
-      const message = document.createElement('p');
-      message.className = 'eg-notification-message';
-      message.textContent = row.message || '';
-
-      const footer = document.createElement('div');
-      footer.className = 'eg-notification-footer';
-      const time = document.createElement('time');
-      time.dateTime = row.created_at || '';
-      time.textContent = formatDate(row.created_at);
-      footer.append(time);
-
-      const actionUrl = safeActionUrl(row.action_url);
-      if (actionUrl) {
-        const action = document.createElement('a');
-        action.className = 'eg-notification-link';
-        action.href = actionUrl;
-        action.textContent = 'View details';
-        footer.append(action);
-      }
-
-      if (!row.read_at && row.user_id === activeUserId) {
-        const readButton = document.createElement('button');
-        readButton.type = 'button';
-        readButton.className = 'eg-notification-read';
-        readButton.textContent = 'Mark as read';
-        readButton.addEventListener('click', () => markOneRead(row.id, readButton));
-        footer.append(readButton);
-      }
-
-      item.append(headingRow, message, footer);
-      list.append(item);
-    });
+    if (typeof window.egRenderServerFragment !== 'function') {
+      showMessage('Notifications unavailable', 'The server renderer is still loading. Please refresh.', '!');
+      return;
+    }
+    const html = await window.egRenderServerFragment('notifications', {rows, userId: activeUserId});
+    list.innerHTML = html;
   }
 
   async function getUser() {
@@ -151,7 +101,7 @@
         .order('created_at', { ascending: false })
         .limit(100);
       if (error) throw error;
-      renderNotifications(data || []);
+      await renderNotifications(data || []);
     } catch (error) {
       console.error('Could not load account notifications:', error);
       showMessage('Notifications unavailable', error?.message || 'Please refresh and try again.', '!');
@@ -231,6 +181,13 @@
       document.getElementById('overlay')?.classList.remove('show');
     }
   }
+
+  list.addEventListener('click', event => {
+    const button = event.target.closest('[data-read-id]');
+    if (!button) return;
+    event.preventDefault();
+    markOneRead(button.dataset.readId, button);
+  });
 
   headerButton?.addEventListener('click', () => loadNotifications());
   navButton?.addEventListener('click', openPanel);

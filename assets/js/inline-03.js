@@ -349,26 +349,36 @@ function renderTransactions(){
 // Active investment timeline: render only real account records supplied by the backend layer.
 // Expected record fields: id, plan_name, amount, created_at, duration_hours, status, projected_profit.
 let activeInvestmentRecords=[];
-function renderActiveInvestments(){
- const now=Date.now();
+let activeRenderVersion=0;
+async function renderActiveInvestments(){
+ const version=++activeRenderVersion,now=Date.now();
  const visible=activeInvestmentRecords.filter(item=>{
-   const start=Date.parse(item.started_at||item.created_at||''); if(!Number.isFinite(start))return false;
-   const duration=Math.max(1,Number(item.duration_hours||24))*3600000;
-   const finished=String(item.status||'').toLowerCase()==='completed'||now>=start+duration;
-   return ['active','pending','approved','completed','finished'].includes(String(item.status||'active').toLowerCase()) && (!finished || item.keep_finished!==false);
+  const start=Date.parse(item.started_at||item.created_at||'');if(!Number.isFinite(start))return false;
+  const duration=Math.max(1,Number(item.duration_hours||24))*3600000;
+  const finished=String(item.status||'').toLowerCase()==='completed'||now>=start+duration;
+  return ['active','pending','approved','completed','finished'].includes(String(item.status||'active').toLowerCase())&&(!finished||item.keep_finished!==false);
  });
  const active=visible.filter(item=>{const st=Date.parse(item.started_at||item.created_at);return ['active','approved'].includes(String(item.status||'').toLowerCase())&&now<st+Math.max(1,Number(item.duration_hours||24))*3600000});
- $('#activeInvestmentCount').textContent=String(active.length);
- $('#recentlyCompletedCount').textContent=String(visible.length-active.length);
- const host=$('#activeInvestmentList');
- if(!visible.length){host.innerHTML='<div class="active-empty"><div class="active-empty-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>No active investments</h3><p>When an investment is recorded on your account, its progress and countdown will appear here.</p></div>';return;}
- host.innerHTML=visible.map(item=>{
-  const start=Date.parse(item.started_at||item.created_at),duration=Math.max(1,Number(item.duration_hours||24))*3600000,end=start+duration,done=String(item.status||'').toLowerCase()==='completed'||now>=end,progress=Math.max(0,Math.min(100,((now-start)/duration)*100));
-  const remaining=Math.max(0,end-now),totalHours=Math.floor(remaining/3600000),minutes=Math.floor((remaining%3600000)/60000),seconds=Math.floor((remaining%60000)/1000);
-  const countdown=done?'Finished':`${totalHours}h ${minutes}m ${seconds}s`;
-  const amount=Number(item.amount||0),profit=Number(item.projected_profit||0),state=done?'finished':(String(item.status||'').toLowerCase()==='pending'?'pending':'started');
-  return `<article class="active-investment-card"><div class="active-investment-head"><div><h3>${escapeActiveText(item.plan_name||'Investment Plan')}</h3><p>Reference: ${escapeActiveText(makeTransactionReference('investment',item.id))}</p></div><span class="active-status status-${state}">${done?'FINISHED':(state==='pending'?'PENDING':'STARTED')}</span></div><div class="active-progress-track"><div class="active-progress-fill" style="width:${progress.toFixed(2)}%"></div></div><div class="active-progress-meta"><span>${done?'100% completed':progress.toFixed(1)+'% elapsed'}</span><span>${done?'Plan period finished':(state==='pending'?'Awaiting approval':countdown+' remaining')}</span></div><div class="active-metrics"><div><span>INVESTED CAPITAL</span><b>${formatPlanMoney(amount)}</b></div><div><span>PLAN DURATION</span><b>${escapeActiveText(item.duration_label||(Number(item.duration_hours||24)+' Hours'))}</b></div><div><span>PROJECTED PROFIT</span><b>${formatPlanMoney(profit)}</b></div><div><span>TIME STATUS</span><b>${done?'Finished':countdown}</b></div></div><div class="active-completion-note">${done?'This investment has reached the end of its plan period. Settlement is handled by the account backend.':'Your investment is running. The countdown and progress update automatically until the plan finishes.'}</div></article>`;
- }).join('');
+ const activeCount=$('#activeInvestmentCount'),completedCount=$('#recentlyCompletedCount');
+ if(activeCount)activeCount.textContent=String(active.length);
+ if(completedCount)completedCount.textContent=String(visible.length-active.length);
+ const host=$('#activeInvestmentList');if(!host)return;
+ if(typeof window.egRenderServerFragment!=='function'){host.textContent='Investment records are loading. Please refresh shortly.';return;}
+ try{const html=await window.egRenderServerFragment('investments',visible);if(version===activeRenderVersion)host.innerHTML=html;}catch(error){console.error('Server investment rendering failed:',error);host.textContent='Investment records could not be displayed. Please refresh.';}
+}
+function updateInvestmentCountdowns(){
+ const now=Date.now();
+ document.querySelectorAll('#activeInvestmentList .active-investment-card[data-start-ms][data-duration-ms]').forEach(card=>{
+  const start=Number(card.dataset.startMs),duration=Number(card.dataset.durationMs),end=start+duration,remaining=Math.max(0,end-now),done=now>=end;
+  const progress=done?100:Math.max(0,Math.min(100,((now-start)/duration)*100));
+  const hours=Math.floor(remaining/3600000),minutes=Math.floor((remaining%3600000)/60000),seconds=Math.floor((remaining%60000)/1000);
+  const countdown=done?'Finished':hours+'h '+minutes+'m '+seconds+'s';
+  const bar=card.querySelector('[data-progress]'),progressLabel=card.querySelector('[data-progress-label]'),countdownLabel=card.querySelector('[data-countdown-label]'),timeStatus=card.querySelector('[data-time-status]');
+  if(bar)bar.style.width=progress.toFixed(2)+'%';
+  if(progressLabel)progressLabel.textContent=done?'100% completed':progress.toFixed(1)+'% elapsed';
+  if(countdownLabel&& !countdownLabel.textContent.includes('Awaiting approval'))countdownLabel.textContent=done?'Plan period finished':countdown+' remaining';
+  if(timeStatus)timeStatus.textContent=countdown;
+ });
 }
 function escapeActiveText(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function updateInvestmentDashboardStats(ledgerRows=[]){
@@ -391,7 +401,7 @@ function updateInvestmentDashboardStats(ledgerRows=[]){
  if(profitNode)profitNode.textContent=formatPlanMoney(profitTotal);
 }
 window.addEventListener('elvaris:investments-updated',event=>{activeInvestmentRecords=Array.isArray(event.detail)?event.detail:[];renderActiveInvestments();});
-setInterval(()=>{if(!activeInvestmentsPage.hidden)renderActiveInvestments();updateInvestmentDashboardStats(window.ELVARIS_PROFIT_LEDGER||[]);},1000);
+setInterval(()=>{if(!activeInvestmentsPage.hidden)updateInvestmentCountdowns();updateInvestmentDashboardStats(window.ELVARIS_PROFIT_LEDGER||[]);},1000);
 
 // Investment plan cards and live calculator display.
 // Investment catalogue is loaded only from Supabase eg_plans by inline-06.js.

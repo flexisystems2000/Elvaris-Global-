@@ -4,6 +4,10 @@ DirectoryIndex index.php
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
+  # Route the API through the PHP session gateway.
+  RewriteRule ^api/?$ api/index.php [QSA,L]
+  RewriteRule ^api/(.*)$ api/index.php?action=$1 [QSA,L]
+
   # Keep real files and folders (assets, images, scripts) directly accessible.
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d

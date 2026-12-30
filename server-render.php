@@ -92,23 +92,28 @@ switch ($type) {
         break;
 
     case 'notifications':
-        if (!$data) {
-            echo '<div class="notification-empty"><span class="notification-empty-icon">✓</span><strong>No notification yet</strong><p>New account updates will appear here.</p></div>';
+        $rows = is_array($data['rows'] ?? null) ? $data['rows'] : $data;
+        $userId = (string)($data['userId'] ?? '');
+        if (!$rows) {
+            echo '<div class="notification-empty"><span class="notification-empty-icon">✓</span><strong>You’re all caught up</strong><p>New account updates will appear here.</p></div>';
             break;
         }
-        foreach ($data as $row) {
+        foreach ($rows as $row) {
             if (!is_array($row)) continue;
             $id = (string)($row['id'] ?? '');
             $read = !empty($row['read_at']);
+            $isMine = $userId !== '' && (string)($row['user_id'] ?? '') === $userId;
             $action = trim((string)($row['action_url'] ?? ''));
             $safeAction = '';
             if ($action !== '') {
                 $parts = parse_url($action);
-                if (is_array($parts) && (!isset($parts['scheme']) || in_array(strtolower($parts['scheme']), ['https', 'http'], true))) $safeAction = $action;
+                $sameOrigin = !isset($parts['host']) || strtolower((string)$parts['host']) === strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
+                if (is_array($parts) && $sameOrigin && (!isset($parts['scheme']) || in_array(strtolower($parts['scheme']), ['https', 'http'], true))) $safeAction = $action;
             }
-            echo '<article class="notification-item' . ($read ? ' read' : '') . '" data-id="' . eg_h($id) . '" data-notification-id="' . eg_h($id) . '" style="padding:12px;border-bottom:1px solid #ffffff18"><b>' . eg_h($row['title'] ?? 'Account update') . '</b><p>' . eg_h($row['message'] ?? '') . '</p><small>' . eg_h(eg_date($row['created_at'] ?? null, 'd M Y H:i')) . '</small>';
-            if ($safeAction !== '') echo '<a href="' . eg_h($safeAction) . '">View request</a>';
-            echo '</article>';
+            echo '<article class="notification-item' . ($read ? ' read' : ' unread') . '" data-id="' . eg_h($id) . '" data-notification-id="' . eg_h($id) . '"><div class="eg-notification-row"><h3 class="eg-notification-title">' . eg_h($row['title'] ?? 'Account update') . '</h3><span class="eg-notification-status">' . (!empty($row['is_admin_notice']) && empty($row['user_id']) ? 'Admin notice' : ($read ? 'Read' : 'New')) . '</span></div><p class="eg-notification-message">' . eg_h($row['message'] ?? '') . '</p><div class="eg-notification-footer"><time datetime="' . eg_h($row['created_at'] ?? '') . '">' . eg_h(eg_date($row['created_at'] ?? null, 'd M Y H:i')) . '</time>';
+            if ($safeAction !== '') echo '<a class="eg-notification-link" href="' . eg_h($safeAction) . '">View details</a>';
+            if (!$read && $isMine) echo '<button type="button" class="eg-notification-read" data-read-id="' . eg_h($id) . '">Mark as read</button>';
+            echo '</div></article>';
         }
         break;
 

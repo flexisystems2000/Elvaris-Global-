@@ -86,7 +86,7 @@ switch ($type) {
             $label = ucwords(str_replace('_', ' ', $status));
             $date = eg_date($row['date'] ?? null, 'd M Y');
             $time = eg_date($row['date'] ?? null, 'H:i');
-            $reference = strtoupper(substr(preg_replace('/[^a-z0-9]/i', '', $kind), 0, 3)) . '-' . strtoupper(substr((string)$id, 0, 12));
+            $reference = (string)($row['reference'] ?? (strtoupper(substr(preg_replace('/[^a-z0-9]/i', '', $kind), 0, 3)) . '-' . strtoupper(substr((string)$id, 0, 12))));
             echo '<tr><td><span class="transaction-ref">' . eg_h($reference) . '</span></td><td><span class="transaction-date">' . eg_h($date) . '</span><small class="transaction-time">' . eg_h($time) . '</small></td><td><span class="transaction-type">' . eg_h($row['type'] ?? 'Activity') . '</span></td><td class="transaction-amount">' . number_format((float)($row['amount'] ?? 0), 2, '.', ',') . '</td><td>' . eg_h($row['asset'] ?? 'USD') . '</td><td><span class="status-pill status-' . eg_h($status) . '">' . eg_h($label) . '</span></td></tr>';
         }
         break;

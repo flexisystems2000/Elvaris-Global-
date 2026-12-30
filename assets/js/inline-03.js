@@ -1,5 +1,7 @@
 
 const $=s=>document.querySelector(s);
+// Canonical public website origin. Never derive account email/referral redirects from a legacy hosting preview.
+const EG_CANONICAL_ORIGIN='https://elvarisglobals.com';
 // Supabase connection: persist real auth sessions and retry brief network interruptions.
 const supabaseRetryFetch=async(input,init)=>{
   let lastError;
@@ -411,7 +413,7 @@ function applyReferralInvite(){
   }catch(e){}
 }
 applyReferralInvite();
-function initReferralPage(){const p=egProfile();let code=p.referralCode;if(!code||!/^([A-Z]{2})\d{5}$/.test(code)){code=createReferralCode();egSaveProfile({...p,referralCode:code})}$('#referralCode').textContent=code;const invite=new URL(window.location.origin+'/');invite.searchParams.set('ref',code);const link=invite.href;$('#referralLink').value=link;}
+function initReferralPage(){const p=egProfile();let code=p.referralCode;if(!code||!/^([A-Z]{2})\d{5}$/.test(code)){code=createReferralCode();egSaveProfile({...p,referralCode:code})}$('#referralCode').textContent=code;const invite=new URL(EG_CANONICAL_ORIGIN+'/');invite.searchParams.set('ref',code);const link=invite.href;$('#referralLink').value=link;}
 // Populate the invitation field immediately so it is never left blank when the referral panel is shown.
 initReferralPage();
 function initSettingsPage(){const p=egProfile();const uname=$('#settingsUsername');if(!uname.dataset.loaded){uname.value=p.username||'Daniel';uname.dataset.loaded='1'}$('#settingsDisplayName').textContent=uname.value||'Investor';const country=$('#settingsCountry');if(!country.options.length){EG_COUNTRIES.forEach(([n,c])=>country.add(new Option(n,n)))}country.value=p.country||'Nigeria';$('#settingsEmail').value=p.email||'';const img=$('#settingsAvatarPreview');img.src=p.avatar||('data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="#183b60"/><circle cx="50" cy="37" r="18" fill="#9bc8ed"/><path d="M17 94c3-22 15-33 33-33s30 11 33 33" fill="#9bc8ed"/></svg>'));}
@@ -440,7 +442,7 @@ $('#signUpForm').addEventListener('submit',async e=>{
  const originalLabel=btn.textContent;btn.disabled=true;btn.textContent='CREATING ACCOUNT…';btn.setAttribute('aria-busy','true');
  try{
   const referralCode=createReferralCode(),referredBy=$('#signupReferral').value.trim().toUpperCase();
-  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+'/',data:{full_name:fullName,username,country,referral_code:referralCode,referred_by:referredBy}}});
+  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:EG_CANONICAL_ORIGIN+'/',data:{full_name:fullName,username,country,referral_code:referralCode,referred_by:referredBy}}});
   if(error) throw error;
   if(data.session){setDemoSession({fullName,username,country,email,referralCode});toast('Account created successfully.');}
   else{err.style.color='#9fe3c9';err.textContent='Account created successfully. Check your Gmail app for the confirmation email, confirm your email address, then return here and log in.';}
@@ -506,7 +508,7 @@ forgot.addEventListener('click',()=>{
     if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showMessage('Enter a valid email address.');return;}
     if(!supabaseClient){showMessage('Secure sign-in could not load. Refresh and try again.');return;}
     const btn=document.getElementById('recoverySend');btn.disabled=true;btn.textContent='SENDING…';
-    const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+    const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:EG_CANONICAL_ORIGIN+'/reset-password'});
     if(error){showMessage(error.message);btn.disabled=false;btn.textContent='SEND CODE';return;}
     card().innerHTML=`<div style="font:900 19px Manrope,Arial;letter-spacing:2px;color:#e5f2ff">ELVARIS <span style="color:#65baff">GLOBAL</span></div>
       <div style="font:800 21px Manrope,Arial;margin:20px 0 7px">Verify your code</div>

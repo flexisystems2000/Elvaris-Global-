@@ -46,6 +46,7 @@
     empty.append(symbol, heading, detail);
     list.replaceChildren(empty);
     setUnreadCount(0);
+    if (markAllButton) markAllButton.hidden = true;
   }
 
   function safeActionUrl(value) {
@@ -76,8 +77,9 @@
       return;
     }
 
-    const unread = rows.filter(row => !row.read_at).length;
+    const unread = rows.filter(row => !row.read_at && row.user_id === activeUserId).length;
     setUnreadCount(unread);
+    if (markAllButton) markAllButton.hidden = unread === 0;
 
     rows.forEach(row => {
       const item = document.createElement('article');
@@ -93,7 +95,7 @@
 
       const status = document.createElement('span');
       status.className = 'eg-notification-status';
-      status.textContent = row.read_at ? 'Read' : 'New';
+      status.textContent = row.is_admin_notice && !row.user_id ? 'Admin notice' : (row.read_at ? 'Read' : 'New');
       headingRow.append(heading, status);
 
       const message = document.createElement('p');

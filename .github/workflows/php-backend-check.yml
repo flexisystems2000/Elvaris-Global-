@@ -1,0 +1,25 @@
+name: PHP backend checks
+
+on:
+  push:
+    branches:
+      - php-server-auth
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  php-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - name: Lint PHP application files
+        run: |
+          find . -type f -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+      - name: Verify API security primitives
+        run: |
+          php -r '$s=file_get_contents("api/index.php"); foreach (["session.use_strict_mode","httponly","samesite","session_regenerate_id(true)","hash_equals","EG_ALLOWED_TABLES","grant_type=refresh_token"] as $needle) { if (strpos($s,$needle)===false) { fwrite(STDERR,"Missing security primitive: ".$needle.PHP_EOL); exit(1); } } echo "Security primitive checks passed.".PHP_EOL;'

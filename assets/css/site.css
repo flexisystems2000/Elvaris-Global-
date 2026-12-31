@@ -867,3 +867,51 @@ body.auth-state .shell{max-width:none;padding:0}body.auth-state .topbar,body.aut
  .eg-notification-title{font-size:14px}
  .eg-notification-footer{gap:10px}
 }
+
+
+/* Investment plans adapted from the original Elvaris plan collection. */
+.plans-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+.plan-card{position:relative;isolation:isolate;overflow:hidden;min-height:330px;padding:21px;border:1px solid rgba(152,190,226,.2);border-radius:21px;background:linear-gradient(145deg,rgba(24,52,83,.96),rgba(7,23,43,.97));box-shadow:0 16px 40px rgba(0,0,0,.22);transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+.plan-card:before{content:"";position:absolute;z-index:-1;inset:-70% auto -70% -55%;width:42%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(240,207,143,.16),transparent);animation:egPlanShine 6s ease-in-out infinite}
+.plan-card:hover,.plan-card:focus-within{transform:translateY(-5px);border-color:rgba(221,190,123,.55);box-shadow:0 22px 48px rgba(0,0,0,.3)}
+@keyframes egPlanShine{0%,60%{left:-65%;opacity:0}72%{opacity:.8}100%{left:135%;opacity:0}}
+.plan-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.plan-index{font-size:9px;letter-spacing:1.4px;color:#8da8c3;text-transform:uppercase}
+.plan-card h2{font:800 22px Manrope,sans-serif;letter-spacing:-.5px;margin:20px 0 5px;color:#f1dba9}
+.plan-caption{font-size:12px;color:#91a9c4;margin:0;line-height:1.55}
+.plan-rate{font:800 39px Manrope,sans-serif;letter-spacing:-1.5px;color:#f1d59b;margin:17px 0 13px}
+.plan-rate small{font:700 9px "DM Sans",sans-serif;letter-spacing:1.5px;color:#8ea7c1;margin-left:8px}
+.plan-details{display:grid;gap:0;padding:9px 13px;margin:14px 0;border:1px solid rgba(151,184,218,.14);border-radius:13px;background:rgba(2,13,27,.22)}
+.plan-details div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(151,184,218,.09)}
+.plan-details div:last-child{border-bottom:0}
+.plan-details span{font-size:11px;color:#8da7c2}
+.plan-details b{font:700 12px Manrope,sans-serif;color:#edf5ff}
+.plan-buy{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:42px;padding:0 14px;border:1px solid rgba(229,194,128,.38);border-radius:11px;background:linear-gradient(100deg,rgba(169,122,50,.22),rgba(223,184,107,.12));color:#f4dfb7;font-size:12px;font-weight:800;cursor:pointer}
+.plan-buy:hover{background:linear-gradient(100deg,rgba(169,122,50,.34),rgba(223,184,107,.2))}
+.plan-popular-tag{display:inline-flex;padding:6px 9px;border-radius:8px;background:rgba(223,184,107,.13);border:1px solid rgba(223,184,107,.3);color:#f2d69d;font-size:9px;letter-spacing:1px}
+.plan-purchase-modal{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(2,9,19,.78);backdrop-filter:blur(9px)}
+.plan-purchase-modal.show{display:flex}
+.plan-purchase-card{position:relative;width:min(100%,480px);max-height:min(92vh,760px);overflow:auto;padding:25px;border:1px solid rgba(145,190,235,.22);border-radius:20px;background:linear-gradient(145deg,#102b49,#07182c);box-shadow:0 25px 80px rgba(0,0,0,.5);color:#eef6ff}
+.plan-purchase-close{position:absolute;right:15px;top:12px;border:0;background:transparent;color:#9db5ce;font-size:27px;cursor:pointer}
+.plan-purchase-card .eyebrow{color:#9bcfff;font-size:10px;letter-spacing:1.5px}
+.plan-purchase-card h2{margin:8px 32px 18px 0;font:800 23px Manrope,sans-serif;color:#f3dfb5}
+.plan-purchase-balance{display:flex;justify-content:space-between;gap:12px;padding:13px;border:1px solid rgba(145,190,235,.14);border-radius:11px;background:rgba(255,255,255,.035);font-size:12px;color:#9bb2ca}
+.plan-purchase-balance strong{color:#f1f7ff}
+.plan-purchase-card label{display:block;margin:18px 0 7px;color:#a9bfd5;font-size:11px;font-weight:700}
+.plan-purchase-card input{width:100%;min-height:48px;padding:0 13px;border:1px solid rgba(145,190,235,.22);border-radius:10px;background:#061426;color:#f4f8ff;font:700 17px Manrope;outline:none}
+.plan-purchase-card input:focus{border-color:#55b5ff;box-shadow:0 0 0 3px rgba(55,150,230,.13)}
+.plan-purchase-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
+.plan-purchase-details>div{padding:11px;border:1px solid rgba(145,190,235,.12);border-radius:10px;background:rgba(255,255,255,.025)}
+.plan-purchase-details span{display:block;color:#8ea7c1;font-size:10px}
+.plan-purchase-details b{display:block;margin-top:5px;color:#eef6ff;font-size:13px}
+.plan-purchase-quote{padding:13px;border-radius:11px;background:rgba(65,157,224,.08);border:1px solid rgba(91,177,255,.16)}
+.plan-purchase-quote div{display:flex;justify-content:space-between;gap:12px;margin:5px 0;font-size:12px;color:#9db4ca}
+.plan-purchase-quote strong{color:#f4dfb7}
+.plan-purchase-actions{display:flex;gap:10px;margin-top:17px}
+.plan-purchase-actions button{flex:1;min-height:44px;border-radius:10px;font-weight:800;cursor:pointer}
+.plan-purchase-cancel{border:1px solid rgba(145,190,235,.2);background:transparent;color:#b6c8da}
+.plan-purchase-confirm{border:1px solid rgba(229,194,128,.4);background:linear-gradient(100deg,#a87935,#d7b46e);color:#101d2b}
+.plan-purchase-confirm:disabled{opacity:.6;cursor:wait}
+.plan-purchase-feedback{min-height:18px;margin:12px 0 0;color:#f0c58b;font-size:11px;line-height:1.5}
+@media(max-width:900px){.plans-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.plans-grid{grid-template-columns:1fr;gap:13px}.plan-card{min-height:0;padding:19px}.plan-purchase-card{padding:21px}.plan-purchase-actions{flex-direction:column}}

@@ -400,6 +400,9 @@ function updateInvestmentCountdowns(){
  });
 }
 function escapeActiveText(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+// Shared USD formatter used by investment dashboard statistics.
+window.formatPlanMoney=window.formatPlanMoney||function(value){return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(value)||0);};
+const formatPlanMoney=window.formatPlanMoney;
 function updateInvestmentDashboardStats(ledgerRows=[]){
  const now=Date.now();
  const activeTotal=(activeInvestmentRecords||[]).reduce((sum,item)=>{
@@ -487,6 +490,7 @@ $('#signInForm').addEventListener('submit',async e=>{
  try{
   const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
   if(error)throw error;
+  if(data.session)await egBridgeSession(data.session);
   const meta=data.user?.user_metadata||{};
   setDemoSession({email,fullName:meta.full_name||'',username:meta.username||'Investor',country:meta.country||'',referralCode:meta.referral_code||createReferralCode()});
   // Authentication succeeded; a later profile/data refresh must not misreport it as a failed login.
@@ -594,6 +598,9 @@ async function restoreSupabaseSessionUi(){
     const {data,error}=await client.auth.getSession();
     if(error)throw error;
     const user=data?.session?.user;
+    if(data?.session?.access_token&&data?.session?.refresh_token){
+      try{await egBridgeSession(data.session)}catch(bridgeError){console.warn('Could not restore secure server session:',bridgeError)}
+    }
     if(!user){
       try{localStorage.removeItem('eg_demo_session_v1')}catch(_){}
       return;

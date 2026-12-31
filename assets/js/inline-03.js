@@ -554,10 +554,10 @@ forgot.addEventListener('click',()=>{
       <p style="font-size:12px;color:#a9bfd5;line-height:1.6">Enter the six-digit code sent to <b style="color:#fff"></b>.</p>
       <input id="recoveryToken" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="box-sizing:border-box;width:100%;padding:15px;border-radius:10px;border:1px solid #56a9e8;background:#031426;color:#fff;text-align:center;font-size:24px;letter-spacing:9px">
       <div id="recoveryMessage" role="status" aria-live="polite" style="min-height:18px;color:#ffb6c0;font-size:11px;margin-top:9px"></div>
-      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:14px">
-        <button type="button" id="recoveryCancel" class="home-btn">CANCEL</button>
-        <div style="display:flex;flex-wrap:wrap;gap:8px">
-          <button type="button" id="recoveryResend" class="auth-forgot" style="font-size:11px;padding:3px 0;text-align:left" disabled>Resend code (60s)</button>
+      <div style="display:flex;flex-direction:column;align-items:stretch;gap:12px;margin-top:14px">
+        <button type="button" id="recoveryResend" class="auth-forgot" style="font-size:11px;padding:3px 0;text-align:left;align-self:flex-start" disabled>Resend code (60s)</button>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <button type="button" id="recoveryCancel" class="home-btn">CANCEL</button>
           <button type="button" id="recoveryVerify" class="home-btn primary">VERIFY CODE</button>
         </div>
       </div>`;

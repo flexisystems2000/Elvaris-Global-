@@ -13,7 +13,8 @@
   if (!client || !overlay || !list) return;
   list.setAttribute('aria-live', 'polite');
 
-  let activeUserId = null;\n  let activeIsAdmin = false;
+  let activeUserId = null;
+  let activeIsAdmin = false;
   let refreshInProgress = false;
   let refreshTimer = null;
 
@@ -90,6 +91,9 @@
     activeUserId = session.user.id;
     if (typeof window.egBridgeSession !== 'function') throw new Error('Secure account session is still starting. Please retry in a moment.');
     await window.egBridgeSession(session);
+    const {data: profile, error: profileError} = await client.from('eg_profiles').select('role').eq('id', session.user.id).maybeSingle();
+    if (profileError) throw profileError;
+    activeIsAdmin = ['admin','administrator','super_admin','owner'].includes(String(profile?.role || '').toLowerCase());
     return session;
   }
 
@@ -205,6 +209,7 @@
 
   client.auth.onAuthStateChange((_event, session) => {
     activeUserId = session?.user?.id || null;
+    activeIsAdmin = false;
     setUnreadCount(0);
     window.setTimeout(() => {
       if (session?.user) loadNotifications();

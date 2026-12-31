@@ -525,7 +525,7 @@ $('#saveLogin').addEventListener('click',async()=>{
  const original=btn.textContent;
  const cachedEmail=String(egProfile().email||'').trim().toLowerCase();
  if(!requestedEmail&&!newPassword){toast('Enter an email address or a new password.');return}
- if(requestedEmail&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(requestedEmail)){toast('Enter a valid email address.');$('#settingsEmail').focus();return}
+ if(requestedEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestedEmail)){toast('Enter a valid email address.');$('#settingsEmail').focus();return}
  if(requestedEmail&&requestedEmail!==cachedEmail&&!currentPassword){toast('Enter your current password to change your email.');$('#settingsCurrentPassword').focus();return}
  if(newPassword&&!currentPassword){toast('Enter your current password to change your password.');$('#settingsCurrentPassword').focus();return}
  if(newPassword.length>0&&newPassword.length<8){toast('Your new password must contain at least 8 characters.');$('#settingsNewPassword').focus();return}

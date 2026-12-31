@@ -592,6 +592,14 @@ document.body.classList.add('home-state');
 // Switching apps, refreshing, or returning through browser history must not
 // silently sign the customer out or leave an authenticated customer on Home.
 async function restoreSupabaseSessionUi(){
+  // Always initialise the same-origin PHP session first so CSRF is available
+  // even when the Supabase session is restored from browser storage.
+  try{
+    const response=await fetch('/api/session',{method:'GET',credentials:'same-origin',headers:{'Accept':'application/json'},cache:'no-store'});
+    const payload=await response.json().catch(()=>({}));
+    if(response.ok)window.ELVARIS_PHP_SESSION=payload;
+    else console.warn('PHP session bootstrap failed:',payload.error||response.status);
+  }catch(bootstrapError){console.warn('PHP session bootstrap failed:',bootstrapError)}
   const client=window.supabaseClient;
   if(!client?.auth?.getSession)return;
   try{

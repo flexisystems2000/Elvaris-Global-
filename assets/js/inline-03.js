@@ -18,7 +18,7 @@ const supabaseClient=window.supabase?.createClient(
 );
 window.supabaseClient=supabaseClient;
 let egBridgePromise=null;
-async function egBridgeSession(session){
+window.egBridgeSession=async function egBridgeSession(session){
   if(!session?.access_token||!session?.refresh_token)throw new Error('Authentication session is incomplete.');
   if(egBridgePromise)return egBridgePromise;
   egBridgePromise=(async()=>{
@@ -453,7 +453,7 @@ applyReferralInvite();
 function initReferralPage(){const p=egProfile();let code=p.referralCode;if(!code||!/^([A-Z]{2})\d{5}$/.test(code)){code=createReferralCode();egSaveProfile({...p,referralCode:code})}$('#referralCode').textContent=code;const invite=new URL(EG_CANONICAL_ORIGIN+'/');invite.searchParams.set('ref',code);const link=invite.href;$('#referralLink').value=link;}
 // Populate the invitation field immediately so it is never left blank when the referral panel is shown.
 initReferralPage();
-function initSettingsPage(){const p=egProfile();const uname=$('#settingsUsername');if(!uname.dataset.loaded){uname.value=p.username||'Daniel';uname.dataset.loaded='1'}$('#settingsDisplayName').textContent=uname.value||'Investor';const country=$('#settingsCountry');if(!country.options.length){EG_COUNTRIES.forEach(([n,c])=>country.add(new Option(n,n)))}country.value=p.country||'Nigeria';$('#settingsEmail').value=p.email||'';const img=$('#settingsAvatarPreview');img.src=p.avatar||('data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="#183b60"/><circle cx="50" cy="37" r="18" fill="#9bc8ed"/><path d="M17 94c3-22 15-33 33-33s30 11 33 33" fill="#9bc8ed"/></svg>'));}
+function initSettingsPage(){const p=egProfile();const uname=$('#settingsUsername');if(!uname.dataset.loaded){uname.value=p.username||'Daniel';uname.dataset.loaded='1'}$('#settingsDisplayName').textContent=uname.value||'Investor';const country=$('#settingsCountry');if(!country.options.length){EG_COUNTRIES.forEach(([n,c])=>country.add(new Option(n,n)))}country.value=p.country||'Nigeria';$('#settingsEmail').value=p.email||'';const img=$('#settingsAvatarPreview');img.src=p.avatarUrl||p.avatar||('data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="#183b60"/><circle cx="50" cy="37" r="18" fill="#9bc8ed"/><path d="M17 94c3-22 15-33 33-33s30 11 33 33" fill="#9bc8ed"/></svg>'));}
 let egPendingProfilePhoto=null;
 function egLoadPhoto(file){
  if(!file)return;
@@ -469,30 +469,47 @@ $('#saveProfile').addEventListener('click',async()=>{
  const btn=$('#saveProfile');if(btn.dataset.saving==='1')return;
  const old=egProfile(),username=$('#settingsUsername').value.trim();
  if(!username){toast('Enter a username first.');$('#settingsUsername').focus();return}
- if(!window.supabaseClient||!window.supabaseClient.auth){toast('Account service is unavailable. Refresh and try again.');return}
- const original=btn.textContent;btn.dataset.saving='1';btn.classList.add('is-saving');btn.disabled=true;btn.textContent='Saving…';
+ if(!window.supabaseClient?.auth){toast('Account service is unavailable. Refresh and try again.');return}
+ const original=btn.textContent;let stage='checking authentication';let uploadedPath=null;
+ btn.dataset.saving='1';btn.classList.add('is-saving');btn.disabled=true;btn.textContent='Saving…';
  try{
   const {data:{session},error:sessionError}=await window.supabaseClient.auth.getSession();
   if(sessionError)throw sessionError;if(!session?.user)throw new Error('Please sign in again.');
+  stage='restoring secure account session';
+  if(typeof window.egBridgeSession==='function')await window.egBridgeSession(session);
   let avatarUrl=old.avatarUrl||null;
   if(egPendingProfilePhoto){
+   stage='uploading profile photo';
    const file=egPendingProfilePhoto,ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
-   const objectPath=session.user.id+'/'+Date.now()+'.'+ext;
-   const {error:uploadError}=await window.supabaseClient.storage.from('profile-photos').upload(objectPath,file,{upsert:true,contentType:file.type,cacheControl:'3600'});
+   uploadedPath=session.user.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+   const {error:uploadError}=await window.supabaseClient.storage.from('profile-photos').upload(uploadedPath,file,{upsert:false,contentType:file.type,cacheControl:'3600'});
    if(uploadError)throw uploadError;
-   const {data:publicData}=window.supabaseClient.storage.from('profile-photos').getPublicUrl(objectPath);
-   avatarUrl=publicData?.publicUrl||null;if(!avatarUrl)throw new Error('Could not create the profile photo URL.');
+   const {data:publicData}=window.supabaseClient.storage.from('profile-photos').getPublicUrl(uploadedPath);
+   avatarUrl=publicData?.publicUrl||null;if(!avatarUrl)throw new Error('Photo uploaded, but Supabase did not return its public URL.');
   }
-  const next={...old,username,country:$('#settingsCountry').value,email:$('#settingsEmail').value.trim(),avatarUrl};
-  const {error:profileError}=await window.supabaseClient.from('eg_profiles').upsert({id:session.user.id,username,country:next.country,email:session.user.email,avatar_url:avatarUrl},{onConflict:'id'});
-  if(profileError)throw profileError;
-  egSaveProfile({...next,avatar:undefined});
-  egPendingProfilePhoto=null;
+  stage='updating account profile record';
+  const profilePatch={username,country:$('#settingsCountry').value,email:session.user.email||$('#settingsEmail').value.trim(),avatar_url:avatarUrl};
+  const {data:updated,error:updateError}=await window.supabaseClient.from('eg_profiles').update(profilePatch).eq('id',session.user.id).select('id').maybeSingle();
+  if(updateError)throw updateError;
+  if(!updated){
+   stage='creating missing account profile record';
+   const {error:insertError}=await window.supabaseClient.from('eg_profiles').insert({id:session.user.id,...profilePatch});
+   if(insertError)throw insertError;
+  }
+  stage='updating local display cache';
+  const next={...old,username,country:profilePatch.country,email:profilePatch.email,avatarUrl};
+  delete next.avatar;egSaveProfile(next);egPendingProfilePhoto=null;
   $('#settingsDisplayName').textContent=username;syncWelcomeName();
   if(avatarUrl){$('#settingsAvatarPreview').src=avatarUrl;const av=$('#avatar');if(av)av.innerHTML='<img alt="" src="'+avatarUrl+'" style="width:40px;height:40px;border-radius:50%;object-fit:cover">'}
   btn.textContent='Saved ✓';toast('Profile changes saved to your account.');
   setTimeout(()=>{btn.textContent=original;btn.disabled=false;btn.classList.remove('is-saving');delete btn.dataset.saving},1400);
- }catch(err){console.error('Profile save failed:',err);btn.textContent='Save failed';toast('Could not save profile changes: '+(err?.message||'Please try again.'));btn.disabled=false;btn.classList.remove('is-saving');delete btn.dataset.saving;setTimeout(()=>btn.textContent=original,1500)}
+ }catch(err){
+  if(uploadedPath){try{await window.supabaseClient.storage.from('profile-photos').remove([uploadedPath])}catch(cleanupError){console.warn('Could not clean up failed profile photo upload:',cleanupError)}}
+  const detail=[err?.message,err?.code?'Code: '+err.code:'',err?.details,err?.hint].filter(Boolean).join(' | ');
+  console.error('Profile save failed at '+stage+':',err);
+  btn.textContent='Save failed';toast('Profile save failed while '+stage+': '+(detail||'Unknown error. Check the console for details.'));
+  btn.disabled=false;btn.classList.remove('is-saving');delete btn.dataset.saving;setTimeout(()=>btn.textContent=original,2500);
+ }
 });
 $('#saveLogin').addEventListener('click',()=>{const email=$('#settingsEmail').value.trim(),a=$('#settingsNewPassword').value,b=$('#settingsConfirmPassword').value;if(a&&a!==b){toast('New password and confirmation do not match.');return}if(a||email){toast('Secure email and password updates need the connected authentication service. No password was stored.')}else toast('Enter the changes you want to make.')});
 $('#withdrawReferralFunds')?.addEventListener('click',()=>{const balance=document.querySelector('.balance-stat');if(balance){balance.scrollIntoView({behavior:'smooth',block:'center'});toast('Referral balance withdrawal requires a verified account connection.')}else{showPage('dashboard');toast('Open your dashboard balance to continue.')}});

@@ -46,6 +46,64 @@
    const rows=Array.isArray(data)?data:[];window.ELVARIS_PLANS=rows;
    if(host)host.innerHTML=await renderOnServer('plans',rows);
   }
+
+ // Investment plan selection and purchase. Plan terms are loaded from eg_plans;
+ // the database RPC is authoritative for amount limits, balance and ledger posting.
+ let selectedPurchasePlan=null;
+ const planMoney=value=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(value||0));
+ function closePlanPurchase(){
+  const modal=$('#planPurchaseModal');if(!modal)return;
+  modal.classList.remove('show');modal.setAttribute('aria-hidden','true');document.body.style.overflow='';
+  selectedPurchasePlan=null;
+ }
+ function updatePlanPurchaseQuote(){
+  if(!selectedPurchasePlan)return;
+  const amount=Number($('#planPurchaseAmount')?.value||0),valid=Number.isFinite(amount)&&amount>=selectedPurchasePlan.min&&(selectedPurchasePlan.max===null||amount<=selectedPurchasePlan.max);
+  const gain=valid?amount*selectedPurchasePlan.rate/100:0;
+  $('#planPurchaseReturn').textContent=planMoney(gain);
+  $('#planPurchaseTotal').textContent=planMoney(valid?amount+gain:amount);
+  if(amount>0&&!valid)$('#planPurchaseFeedback').textContent='Enter an amount within this plan’s limits.';
+  else $('#planPurchaseFeedback').textContent='Returns shown are illustrative. Actual outcomes are not guaranteed.';
+ }
+ function openPlanPurchase(button){
+  if(!currentUser){toastMsg('Please sign in before choosing an investment plan.');return;}
+  selectedPurchasePlan={name:button.dataset.planName,min:Number(button.dataset.planMin||0),max:button.dataset.planMax===''?null:Number(button.dataset.planMax),duration:button.dataset.planDuration,rate:Number(button.dataset.planRate||0)};
+  $('#planPurchaseTitle').textContent=selectedPurchasePlan.name;
+  $('#planPurchaseBalance').textContent=planMoney(window.ELVARIS_BALANCE||0);
+  $('#planPurchaseMin').textContent=planMoney(selectedPurchasePlan.min);
+  $('#planPurchaseMax').textContent=selectedPurchasePlan.max===null?'No maximum':planMoney(selectedPurchasePlan.max);
+  $('#planPurchaseDuration').textContent=selectedPurchasePlan.duration;
+  $('#planPurchaseRate').textContent=String(selectedPurchasePlan.rate)+'%';
+  $('#planPurchaseAmount').value='';
+  $('#planPurchaseReturn').textContent='$0.00';$('#planPurchaseTotal').textContent='$0.00';
+  $('#planPurchaseFeedback').textContent='Returns shown are illustrative. Actual outcomes are not guaranteed.';
+  const modal=$('#planPurchaseModal');modal.classList.add('show');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+  setTimeout(()=>$('#planPurchaseAmount')?.focus(),40);
+ }
+ document.addEventListener('click',event=>{
+  const buy=event.target?.closest?.('[data-plan-buy]');
+  if(buy){event.preventDefault();openPlanPurchase(buy);return;}
+  if(event.target?.closest?.('[data-close-plan-purchase]')){event.preventDefault();closePlanPurchase();}
+  if(event.target?.id==='planPurchaseModal')closePlanPurchase();
+ });
+ $('#planPurchaseAmount')?.addEventListener('input',updatePlanPurchaseQuote);
+ $('#planPurchaseConfirm')?.addEventListener('click',async()=>{
+  if(!selectedPurchasePlan||!currentUser)return;
+  const amount=Number($('#planPurchaseAmount').value),p=selectedPurchasePlan,btn=$('#planPurchaseConfirm');
+  if(!Number.isFinite(amount)||amount<p.min||(p.max!==null&&amount>p.max)){ $('#planPurchaseFeedback').textContent='Enter an amount within this plan’s limits.';return; }
+  if(amount>Number(window.ELVARIS_BALANCE||0)){ $('#planPurchaseFeedback').textContent='The amount is higher than your available balance.';return; }
+  btn.disabled=true;btn.textContent='Processing…';$('#planPurchaseFeedback').textContent='Submitting your investment securely…';
+  try{
+   const {data,error}=await sb.rpc('eg_purchase_investment',{p_plan_name:p.name,p_amount:amount,p_duration:p.duration});
+   if(error)throw error;
+   closePlanPurchase();
+   toastMsg('Investment purchase completed. Your balance and ledger have been updated.');
+   if(typeof showPage==='function')showPage('Active Investment');
+   await refreshUserData();
+  }catch(error){$('#planPurchaseFeedback').textContent=error?.message||'Investment purchase failed.';toastMsg('Investment purchase failed: '+(error?.message||'Please try again.'));}
+  finally{btn.disabled=false;btn.textContent='Confirm investment';}
+ });
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#planPurchaseModal')?.classList.contains('show'))closePlanPurchase();});
  async function loadNotices(){
   const {data,error}=await sb.from('eg_notifications').select('*').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(50);
   if(error){console.warn('Notifications:',error.message);return;}

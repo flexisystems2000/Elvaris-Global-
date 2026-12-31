@@ -2,6 +2,8 @@
 const $=s=>document.querySelector(s);
 // Canonical public website origin. Never derive account email/referral redirects from a legacy hosting preview.
 const EG_CANONICAL_ORIGIN='https://elvarisglobals.com';
+// Country options must exist before any settings-page initialisation can run.
+const EG_COUNTRIES=[['Nigeria','NGN'],['South Africa','ZAR'],['United States','USD'],['United Kingdom','GBP'],['Canada','CAD'],['Australia','AUD'],['New Zealand','NZD'],['Ghana','GHS'],['Kenya','KES'],['Uganda','UGX'],['Tanzania','TZS'],['Rwanda','RWF'],['Egypt','EGP'],['Morocco','MAD'],['Algeria','DZD'],['Tunisia','TND'],['Botswana','BWP'],['Namibia','NAD'],['Zambia','ZMW'],['Zimbabwe','ZWL'],['Lesotho','LSL'],['Eswatini','SZL'],['Malawi','MWK'],['Mozambique','MZN'],['Angola','AOA'],['Ethiopia','ETB'],['Japan','JPY'],['China','CNY'],['India','INR'],['Pakistan','PKR'],['Bangladesh','BDT'],['Sri Lanka','LKR'],['Singapore','SGD'],['Malaysia','MYR'],['Indonesia','IDR'],['Thailand','THB'],['Philippines','PHP'],['Vietnam','VND'],['South Korea','KRW'],['United Arab Emirates','AED'],['Saudi Arabia','SAR'],['Qatar','QAR'],['Kuwait','KWD'],['Turkey','TRY'],['Switzerland','CHF'],['Euro Area','EUR'],['Sweden','SEK'],['Norway','NOK'],['Denmark','DKK'],['Brazil','BRL'],['Mexico','MXN'],['Argentina','ARS'],['Chile','CLP'],['Colombia','COP'],['Israel','ILS'],['Ukraine','UAH']];
 // Supabase connection: persist real auth sessions and retry brief network interruptions.
 const supabaseRetryFetch=async(input,init)=>{
   let lastError;
@@ -437,7 +439,7 @@ setInterval(()=>{if(!activeInvestmentsPage.hidden)updateInvestmentCountdowns();u
 // No hardcoded plans, return projections, or purchase controls are defined here.
 
 // Referral and profile preferences (local interface state; server account sync is not configured in this HTML file).
-const EG_COUNTRIES=[['Nigeria','NGN'],['South Africa','ZAR'],['United States','USD'],['United Kingdom','GBP'],['Canada','CAD'],['Australia','AUD'],['New Zealand','NZD'],['Ghana','GHS'],['Kenya','KES'],['Uganda','UGX'],['Tanzania','TZS'],['Rwanda','RWF'],['Egypt','EGP'],['Morocco','MAD'],['Algeria','DZD'],['Tunisia','TND'],['Botswana','BWP'],['Namibia','NAD'],['Zambia','ZMW'],['Zimbabwe','ZWL'],['Lesotho','LSL'],['Eswatini','SZL'],['Malawi','MWK'],['Mozambique','MZN'],['Angola','AOA'],['Ethiopia','ETB'],['Japan','JPY'],['China','CNY'],['India','INR'],['Pakistan','PKR'],['Bangladesh','BDT'],['Sri Lanka','LKR'],['Singapore','SGD'],['Malaysia','MYR'],['Indonesia','IDR'],['Thailand','THB'],['Philippines','PHP'],['Vietnam','VND'],['South Korea','KRW'],['United Arab Emirates','AED'],['Saudi Arabia','SAR'],['Qatar','QAR'],['Kuwait','KWD'],['Turkey','TRY'],['Switzerland','CHF'],['Euro Area','EUR'],['Sweden','SEK'],['Norway','NOK'],['Denmark','DKK'],['Brazil','BRL'],['Mexico','MXN'],['Argentina','ARS'],['Chile','CLP'],['Colombia','COP'],['Israel','ILS'],['Ukraine','UAH']];
+
 function egProfile(){try{return JSON.parse(localStorage.getItem('eg_profile_v1')||'{}')}catch(e){return {}}}
 function egSaveProfile(v){try{localStorage.setItem('eg_profile_v1',JSON.stringify(v))}catch(e){toast('Could not save profile on this device.')}}
 function egUserName(){const p=egProfile();return p.username||'Daniel'}

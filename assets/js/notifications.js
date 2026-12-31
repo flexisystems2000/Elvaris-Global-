@@ -13,7 +13,7 @@
   if (!client || !overlay || !list) return;
   list.setAttribute('aria-live', 'polite');
 
-  let activeUserId = null;
+  let activeUserId = null;\n  let activeIsAdmin = false;
   let refreshInProgress = false;
   let refreshTimer = null;
 
@@ -71,7 +71,7 @@
   }
 
   async function renderNotifications(rows) {
-    const unread = rows.filter(row => !row.read_at && row.user_id === activeUserId).length;
+    const unread = rows.filter(row => !row.read_at && (row.user_id === activeUserId || (activeIsAdmin && row.is_admin_notice))).length;
     setUnreadCount(unread);
     if (markAllButton) markAllButton.hidden = unread === 0;
     if (typeof window.egRenderServerFragment !== 'function') {

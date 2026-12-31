@@ -209,7 +209,7 @@ header('X-Content-Type-Options: nosniff');
       <a class="nav-link" href="/transactions" data-page="Transaction History"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><path d="M8 3v4m8 3v4m-8 3v4"/></svg>Transaction History</a>
       <a class="nav-link" href="/plans" data-page="Investment Plans"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 6-7"/></svg>Investment Plans</a>
       <a class="nav-link" href="/active" data-page="Active Investment"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Active Investment</a>
-      <a class="nav-link" href="/referral" data-page="Referral"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 8h4m-2-2v8"/></svg>Referral Link</a>
+      <a class="nav-link" href="/referral" data-page="Referral"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 8h4m-2-2v8"/></svg>Referrals</a>
       <div class="side-label" style="margin-top:12px">PREFERENCES</div>
       <a class="nav-link" href="/settings" data-page="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-3l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.5-2.6 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.5-2.6 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h3l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.5 2.6-1.4 1.1a7 7 0 0 1 0 1.7Z"/></svg>Settings</a>
       <a class="nav-link logout" href="#logout" data-page="Logout"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>Logout</a>
@@ -442,8 +442,11 @@ header('X-Content-Type-Options: nosniff');
     </footer>
   
     <section class="account-page" id="referralPage" hidden>
-      <div class="plans-heading"><div><div class="eyebrow">GROW TOGETHER</div><h1>Referral Centre</h1><p>Share your personal invitation link and follow your referral activity.</p></div><div class="plans-live-pill"><i></i> YOUR NETWORK</div></div>
+      <div class="plans-heading"><div><div class="eyebrow">GROW TOGETHER</div><h1>Your Referrals</h1><p>Share your invitation link and see who joined using your referral code.</p></div><div class="plans-live-pill"><i></i> YOUR NETWORK</div></div>
       <article class="panel ref-stat ref-balance-top"><span>Available referral balance</span><strong id="refBalance">$0.00</strong><button type="button" id="withdrawReferralFunds" class="primary-action">Withdraw funds</button></article>
+      <div class="ref-stats" aria-live="polite">
+        <article class="panel ref-stat"><span>People referred</span><strong id="referralsCount">0</strong><small>Members who joined with your code</small></article>
+      </div>
       <div class="ref-hero panel"><div><div class="ref-kicker">YOUR INVITATION CODE</div><div class="ref-code" id="referralCode">—</div><p class="panel-sub">Your personal referral identity</p></div><div class="ref-link-wrap"><label for="referralLink">YOUR REFERRAL LINK</label><div class="ref-link-line"><input id="referralLink" type="text" readonly value="" aria-label="Your personal referral link"><button id="copyReferralLink" type="button" class="copy-btn">Copy link</button></div><p class="ref-link-hint">Share this personal link so new members can enter through your invitation.</p></div>
         <div class="referral-share-inline"><div class="share-grid referral-socials">
           <button class="share-app whatsapp" data-share="whatsapp" aria-label="Share on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.8a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.4-4.7A8.5 8.5 0 1 1 20.5 11.8Z"/><path d="M8.2 7.8c.3-.6.6-.6 1-.6h.4c.2 0 .4.1.5.4l.7 1.6c.1.3.1.5-.1.7l-.5.6c-.2.2-.2.4 0 .7.5.9 1.2 1.6 2.1 2.1.3.2.5.2.7-.1l.7-.8c.2-.2.4-.3.7-.2l1.6.8c.3.1.4.3.4.5 0 .5-.3 1.3-.8 1.7-.5.5-1.2.7-2 .5-1-.2-2.3-.8-3.7-2.1-1.5-1.4-2.4-3-2.6-4-.2-.8 0-1.4.5-1.8Z"/></svg></button>
@@ -451,6 +454,10 @@ header('X-Content-Type-Options: nosniff');
           <button class="share-app facebook" data-share="facebook" aria-label="Share on Facebook"><svg viewBox="0 0 24 24"><path d="M13.5 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.4-.1-2.4 0-4.1 1.5-4.1 4.2v2.2H7.6V13h2.7v8Z"/></svg></button>
           <button class="share-app instagram" data-share="instagram" aria-label="Share on Instagram"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.7" cy="6.5" r=".8"/></svg></button>
         </div><p class="share-note">Earn a 10% referral commission on each eligible deposit made by a referred member, once the deposit has been verified and approved.</p></div></div>
+      <article class="panel referrals-list-panel">
+        <div class="panel-head"><div><div class="panel-title">People who joined through you</div><div class="panel-sub">Your referral activity, directly from your account records.</div></div></div>
+        <div id="referralsList" class="referrals-list" aria-live="polite"><div class="referrals-empty">Your referral activity will appear here.</div></div>
+      </article>
     </section>
 
     <section class="account-page" id="settingsPage" hidden>

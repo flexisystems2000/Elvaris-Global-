@@ -18,14 +18,16 @@ const supabaseClient=window.supabase?.createClient(
 );
 window.supabaseClient=supabaseClient;
 let egBridgePromise=null;
-window.egBridgeSession=async function egBridgeSession(session){
+window.egBridgeSession=async function egBridgeSession(session,force=false){
   if(!session?.access_token||!session?.refresh_token)throw new Error('Authentication session is incomplete.');
+  if(!force&&window.ELVARIS_PHP_SESSION?.authenticated&&window.ELVARIS_PHP_SESSION?.user?.id===session.user?.id&&window.__EG_BRIDGED_ACCESS_TOKEN===session.access_token)return window.ELVARIS_PHP_SESSION;
   if(egBridgePromise)return egBridgePromise;
   egBridgePromise=(async()=>{
     const response=await fetch('/api/bridge',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({access_token:session.access_token,refresh_token:session.refresh_token,expires_in:session.expires_in||3600})});
     const payload=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(payload.error||'Could not establish the secure PHP session.');
     window.ELVARIS_PHP_SESSION=payload;
+    window.__EG_BRIDGED_ACCESS_TOKEN=session.access_token;
     return payload;
   })();
   try{return await egBridgePromise;}finally{egBridgePromise=null;}

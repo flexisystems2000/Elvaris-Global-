@@ -541,7 +541,7 @@ header('X-Content-Type-Options: nosniff');
 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script type="text/javascript" src="assets/js/inline-03.js"></script>
+<script type="text/javascript" src="assets/js/inline-03.js?v=20261231-2"></script>
 
 <script type="text/javascript" src="assets/js/inline-04.js"></script>
 <script defer src="assets/js/notifications.js"></script>
@@ -555,12 +555,12 @@ header('X-Content-Type-Options: nosniff');
   <div class="logout-confirm-actions"><button class="logout-cancel" id="cancelLogout" type="button">Cancel</button><button class="logout-yes" id="confirmLogout" type="button">Confirm logout</button></div>
  </div>
 </div>
-<script type="text/javascript" src="assets/js/inline-05.js"></script>
+<script type="text/javascript" src="assets/js/inline-05.js?v=20261231-2"></script>
 
 
 
 <!-- ELVARIS GLOBAL Supabase request/data integration -->
-<script type="text/javascript" src="assets/js/inline-06.js"></script>
+<script type="text/javascript" src="assets/js/inline-06.js?v=20261231-2"></script>
 
 
 <!-- Smartsupp Live Chat -->

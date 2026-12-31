@@ -27,6 +27,11 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           for file in assets/js/*.js; do
+            # inline-01.js is a JSON TradingView widget configuration, not JavaScript.
+            if [ "$file" = "assets/js/inline-01.js" ]; then
+              echo "Skipping JSON configuration: $file"
+              continue
+            fi
             echo "Checking $file"
             node --check "$file"
           done

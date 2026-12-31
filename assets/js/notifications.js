@@ -130,12 +130,9 @@
       button.textContent = 'Saving…';
     }
     try {
-      const { error } = await client
-        .from('eg_notifications')
-        .update({ read_at: new Date().toISOString() })
-        .eq('id', id)
-        .eq('user_id', activeUserId)
-        .is('read_at', null);
+      let query = client.from('eg_notifications').update({ read_at: new Date().toISOString() }).eq('id', id).is('read_at', null);
+      query = activeIsAdmin ? query.eq('is_admin_notice', true).is('user_id', null) : query.eq('user_id', activeUserId);
+      const { error } = await query;
       if (error) throw error;
       await loadNotifications();
     } catch (error) {

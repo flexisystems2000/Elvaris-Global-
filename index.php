@@ -477,6 +477,32 @@ header('X-Content-Type-Options: nosniff');
 </main>
 </div>
 <div class="overlay" id="overlay"></div>
+<div class="plan-purchase-modal" id="planPurchaseModal" role="dialog" aria-modal="true" aria-labelledby="planPurchaseTitle" aria-hidden="true">
+  <div class="plan-purchase-card">
+    <button class="plan-purchase-close" type="button" data-close-plan-purchase aria-label="Close">×</button>
+    <div class="eyebrow">PACKAGE SUMMARY</div>
+    <h2 id="planPurchaseTitle">Investment plan</h2>
+    <div class="plan-purchase-balance"><span>Available balance</span><strong id="planPurchaseBalance">$0.00</strong></div>
+    <label for="planPurchaseAmount">Investment amount (USD)</label>
+    <input id="planPurchaseAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Enter amount">
+    <div class="plan-purchase-details">
+      <div><span>Minimum amount</span><b id="planPurchaseMin">—</b></div>
+      <div><span>Maximum amount</span><b id="planPurchaseMax">—</b></div>
+      <div><span>Duration</span><b id="planPurchaseDuration">—</b></div>
+      <div><span>Plan rate</span><b id="planPurchaseRate">—</b></div>
+    </div>
+    <div class="plan-purchase-quote">
+      <div><span>Illustrative return</span><strong id="planPurchaseReturn">$0.00</strong></div>
+      <div><span>Amount plus illustrative return</span><strong id="planPurchaseTotal">$0.00</strong></div>
+    </div>
+    <div class="plan-purchase-actions">
+      <button class="plan-purchase-cancel" type="button" data-close-plan-purchase>Cancel</button>
+      <button class="plan-purchase-confirm" type="button" id="planPurchaseConfirm">Confirm investment</button>
+    </div>
+    <p class="plan-purchase-feedback" id="planPurchaseFeedback" aria-live="polite">Returns shown are illustrative. Actual outcomes are not guaranteed.</p>
+  </div>
+</div>
+
 <div class="deposit-modal" id="depositModal" role="dialog" aria-modal="true" aria-labelledby="depositPendingTitle">
   <div class="deposit-pending-card">
     <div class="deposit-pending-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>

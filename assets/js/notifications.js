@@ -90,7 +90,7 @@
     activeUserId = session.user.id;
     if (typeof window.egBridgeSession !== 'function') throw new Error('Secure account session is still starting. Please retry in a moment.');
     await window.egBridgeSession(session);
-    return session.user;
+    return session;
   }
 
   async function loadNotifications() {
@@ -102,8 +102,14 @@
         showMessage('Sign in to continue', 'Your account notifications will appear here after you sign in.', 'i');
         return;
       }
-      const response = await fetch('/api/data?table=eg_notifications&query='+encodeURIComponent('select=id,user_id,title,message,action_url,read_at,created_at,is_admin_notice&order=created_at.desc&limit=100'), {credentials:'same-origin',headers:{'Accept':'application/json'}});
-      const payload = await response.json().catch(() => ({}));
+      const url='/api/data?table=eg_notifications&query='+encodeURIComponent('select=id,user_id,title,message,action_url,read_at,created_at,is_admin_notice&order=created_at.desc&limit=100');
+      let response = await fetch(url, {credentials:'same-origin',headers:{'Accept':'application/json'}});
+      let payload = await response.json().catch(() => ({}));
+      if (response.status===401) {
+        await window.egBridgeSession(user,true);
+        response = await fetch(url, {credentials:'same-origin',headers:{'Accept':'application/json'}});
+        payload = await response.json().catch(() => ({}));
+      }
       if (!response.ok) throw new Error(payload.error || 'Could not load notifications.');
       await renderNotifications(Array.isArray(payload.data) ? payload.data : []);
     } catch (error) {

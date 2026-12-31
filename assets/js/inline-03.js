@@ -557,7 +557,7 @@ forgot.addEventListener('click',()=>{
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:14px">
         <button type="button" id="recoveryCancel" class="home-btn">CANCEL</button>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
-          <button type="button" id="recoveryResend" class="home-btn" disabled>RESEND CODE (60s)</button>
+          <button type="button" id="recoveryResend" class="auth-forgot" style="font-size:11px;padding:3px 0;text-align:left" disabled>Resend code (60s)</button>
           <button type="button" id="recoveryVerify" class="home-btn primary">VERIFY CODE</button>
         </div>
       </div>`;
@@ -572,7 +572,7 @@ forgot.addEventListener('click',()=>{
     const startResendCooldown=()=>{
       resendSeconds=60;
       resendBtn.disabled=true;
-      resendBtn.textContent='RESEND CODE ('+resendSeconds+'s)';
+      resendBtn.textContent='Resend code ('+resendSeconds+'s)';
       if(resendTimer)clearInterval(resendTimer);
       resendTimer=setInterval(()=>{
         resendSeconds--;
@@ -580,7 +580,7 @@ forgot.addEventListener('click',()=>{
         if(resendSeconds<=0){
           clearInterval(resendTimer);resendTimer=null;
           resendBtn.disabled=false;
-          resendBtn.textContent='RESEND CODE';
+          resendBtn.textContent='Resend code';
         }else resendBtn.textContent='RESEND CODE ('+resendSeconds+'s)';
       },1000);
     };
@@ -589,7 +589,7 @@ forgot.addEventListener('click',()=>{
       if(resendBtn.disabled)return;
       const verifyBtn=document.getElementById('recoveryVerify');
       resendBtn.disabled=true;
-      resendBtn.textContent='SENDING…';
+      resendBtn.textContent='Sending…';
       showMessage('');
       try{
         const {error:resendError}=await supabaseClient.auth.resetPasswordForEmail(email,{

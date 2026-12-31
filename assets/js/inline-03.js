@@ -488,7 +488,7 @@ $('#saveProfile').addEventListener('click',async()=>{
   if(profileError)throw profileError;
   egSaveProfile({...next,avatar:undefined});
   egPendingProfilePhoto=null;
-  $('#settingsDisplayName').textContent=username;syncWelcomeName();syncTopAvatar();
+  $('#settingsDisplayName').textContent=username;syncWelcomeName();
   if(avatarUrl){$('#settingsAvatarPreview').src=avatarUrl;const av=$('#avatar');if(av)av.innerHTML='<img alt="" src="'+avatarUrl+'" style="width:40px;height:40px;border-radius:50%;object-fit:cover">'}
   btn.textContent='Saved ✓';toast('Profile changes saved to your account.');
   setTimeout(()=>{btn.textContent=original;btn.disabled=false;btn.classList.remove('is-saving');delete btn.dataset.saving},1400);

@@ -551,7 +551,7 @@ header('X-Content-Type-Options: nosniff');
 <script type="text/javascript" src="assets/js/inline-03.js?v=20261231-audit3"></script>
 
 <script type="text/javascript" src="assets/js/inline-04.js"></script>
-<script defer src="assets/js/notifications.js?v=20261231-referrals2"></script>
+<script defer src="assets/js/notifications.js?v=20261231-referrals3"></script>
 
 
 <div class="logout-confirm" id="logoutConfirm" hidden aria-hidden="true">
@@ -567,7 +567,7 @@ header('X-Content-Type-Options: nosniff');
 
 
 <!-- ELVARIS GLOBAL Supabase request/data integration -->
-<script type="text/javascript" src="assets/js/inline-06.js?v=20261231-referrals2"></script>
+<script type="text/javascript" src="assets/js/inline-06.js?v=20261231-referrals3"></script>
 
 
 <!-- Smartsupp Live Chat -->

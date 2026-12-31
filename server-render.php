@@ -107,7 +107,7 @@ switch ($type) {
             if (!is_array($row)) continue;
             $id = (string)($row['id'] ?? '');
             $read = !empty($row['read_at']);
-            $isMine = $userId !== '' && (string)($row['user_id'] ?? '') === $userId;
+            $isMine = $userId !== '' && ((string)($row['user_id'] ?? '') === $userId || (!empty($data['isAdmin']) && !empty($row['is_admin_notice']) && empty($row['user_id'])));
             $action = trim((string)($row['action_url'] ?? ''));
             $safeAction = '';
             if ($action !== '') {

@@ -53,22 +53,27 @@ switch ($type) {
             echo '<div class="plans-empty" role="status"><strong>No investment plans are currently available.</strong><p>Please check back later.</p></div>';
             break;
         }
-        foreach ($rows as $row) {
+        foreach ($rows as $index => $row) {
             $pick = static function (array $keys) use ($row) {
                 foreach ($keys as $key) if (isset($row[$key]) && $row[$key] !== '') return $row[$key];
                 return null;
             };
-            $name = $pick(['name', 'plan_name', 'title']) ?? 'Investment plan';
-            $min = $pick(['min_amount', 'minimum_amount', 'min_investment', 'min_amount_usd']);
+            $name = (string)($pick(['name', 'plan_name', 'title']) ?? 'Investment plan');
+            $description = (string)($pick(['description']) ?? 'Explore the details of this investment package.');
+            $min = (float)($pick(['min_amount', 'minimum_amount', 'min_investment', 'min_amount_usd']) ?? 0);
             $max = $pick(['max_amount', 'maximum_amount', 'max_investment', 'max_amount_usd']);
-            $duration = $pick(['duration', 'duration_label', 'duration_hours']);
-            $rate = $pick(['roi_percent', 'roi', 'rate']);
-            echo '<article class="plan-card"><div class="plan-top"><span class="plan-index">AVAILABLE PLAN</span><span class="plan-index">DISPLAY ONLY</span></div><h2>' . eg_h($name) . '</h2><div class="plan-details">';
-            if ($min !== null) echo '<div><span>Minimum</span><b>' . eg_money($min) . '</b></div>';
-            if ($max !== null) echo '<div><span>Maximum</span><b>' . eg_money($max) . '</b></div>';
-            if ($duration !== null) echo '<div><span>Duration</span><b>' . eg_h($duration) . '</b></div>';
-            if ($rate !== null) echo '<div><span>Rate</span><b>' . eg_h($rate) . '%</b></div>';
-            echo '</div><p class="plan-caption">Purchases are currently unavailable.</p></article>';
+            $duration = (string)($pick(['duration_label', 'duration']) ?? 'Not specified');
+            $rate = (float)($pick(['roi_percent', 'roi', 'rate']) ?? 0);
+            $maxLabel = $max === null ? 'No maximum' : eg_money($max);
+            $safeName = eg_h($name);
+            $safeDuration = eg_h($duration);
+            $safeDescription = eg_h($description);
+            $rateLabel = rtrim(rtrim(number_format($rate, 2, '.', ''), '0'), '.');
+            echo '<article class="plan-card"><div class="plan-top"><span class="plan-index">ELVARIS GLOBAL</span><span class="plan-index">PLAN ' . str_pad((string)($index + 1), 2, '0', STR_PAD_LEFT) . '</span></div>';
+            echo '<h2>' . $safeName . '</h2><p class="plan-caption">' . $safeDescription . '</p>';
+            echo '<div class="plan-rate">' . eg_h($rateLabel) . '<small>% ROI</small></div>';
+            echo '<div class="plan-details"><div><span>Minimum</span><b>' . eg_money($min) . '</b></div><div><span>Maximum</span><b>' . eg_h($maxLabel) . '</b></div><div><span>Duration</span><b>' . $safeDuration . '</b></div></div>';
+            echo '<button class="plan-buy" type="button" data-plan-buy data-plan-name="' . $safeName . '" data-plan-min="' . eg_h($min) . '" data-plan-max="' . eg_h($max === null ? '' : $max) . '" data-plan-duration="' . $safeDuration . '" data-plan-rate="' . eg_h($rate) . '">Choose package <span aria-hidden="true">→</span></button></article>';
         }
         break;
 

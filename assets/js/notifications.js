@@ -78,7 +78,7 @@
       showMessage('Notifications unavailable', 'The server renderer is still loading. Please refresh.', '!');
       return;
     }
-    const html = await window.egRenderServerFragment('notifications', {rows, userId: activeUserId});
+    const html = await window.egRenderServerFragment('notifications', {rows, userId: activeUserId, isAdmin: activeIsAdmin});
     list.innerHTML = html;
   }
 

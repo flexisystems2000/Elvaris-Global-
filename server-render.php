@@ -119,8 +119,7 @@ switch ($type) {
             echo '<article class="notification-item' . ($read ? ' read' : ' unread') . '" data-id="' . eg_h($id) . '" data-notification-id="' . eg_h($id) . '"><div class="eg-notification-row"><h3 class="eg-notification-title">' . eg_h($row['title'] ?? 'Account update') . '</h3><span class="eg-notification-status">' . (!empty($row['is_admin_notice']) && empty($row['user_id']) ? 'Admin notice' : ($read ? 'Read' : 'New')) . '</span></div>';
             if (trim($message) !== '') echo '<p class="eg-notification-message" hidden>' . eg_h($message) . '</p>';
             echo '<div class="eg-notification-footer"><time datetime="' . eg_h($row['created_at'] ?? '') . '">' . eg_h(eg_date($row['created_at'] ?? null, 'd M Y H:i')) . '</time>';
-            if (trim($message) !== '') echo '<button type="button" class="eg-notification-link" data-notification-details aria-expanded="false">View details</button>';
-            if ($safeAction !== '') echo '<a class="eg-notification-link" href="' . eg_h($safeAction) . '">Open</a>';
+            if (!$read && trim($message) !== '') echo '<button type="button" class="eg-notification-link" data-notification-details aria-expanded="false">View details</button>';
             if (!$read && $isMine) echo '<button type="button" class="eg-notification-read" data-read-id="' . eg_h($id) . '">Mark as read</button>';
             echo '</div></article>';
         }

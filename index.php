@@ -567,7 +567,7 @@ header('X-Content-Type-Options: nosniff');
 
 
 <!-- ELVARIS GLOBAL Supabase request/data integration -->
-<script type="text/javascript" src="assets/js/inline-06.js?v=20261231-profile1"></script>
+<script type="text/javascript" src="assets/js/inline-06.js?v=20261231-referrals1"></script>
 
 
 <!-- Smartsupp Live Chat -->

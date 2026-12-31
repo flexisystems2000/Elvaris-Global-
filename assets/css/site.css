@@ -915,3 +915,14 @@ body.auth-state .shell{max-width:none;padding:0}body.auth-state .topbar,body.aut
 .plan-purchase-feedback{min-height:18px;margin:12px 0 0;color:#f0c58b;font-size:11px;line-height:1.5}
 @media(max-width:900px){.plans-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.plans-grid{grid-template-columns:1fr;gap:13px}.plan-card{min-height:0;padding:19px}.plan-purchase-card{padding:21px}.plan-purchase-actions{flex-direction:column}}
+
+/* Referral member list and count */
+#referralPage .referrals-list-panel{padding:19px;margin-top:16px}
+#referralPage .referrals-list{display:grid;gap:0}
+#referralPage .referrals-empty{padding:18px 12px;color:#91a9c4;font-size:13px;line-height:1.6}
+#referralPage .referral-member{display:flex;align-items:center;gap:12px;padding:13px 2px;border-top:1px solid rgba(145,190,235,.12)}
+#referralPage .referral-member-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#185c91,#0c2948);border:1px solid rgba(115,190,245,.25);color:#eaf5ff;font-weight:800}
+#referralPage .referral-member-details{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+#referralPage .referral-member-details strong{font-size:13px;color:#eaf3ff;overflow-wrap:anywhere}
+#referralPage .referral-member-details span,#referralPage .referral-member time{font-size:11px;color:#91a9c4}
+#referralPage .referral-member time{white-space:nowrap}

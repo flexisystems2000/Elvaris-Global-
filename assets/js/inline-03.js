@@ -553,10 +553,59 @@ forgot.addEventListener('click',()=>{
       <div style="font:800 21px Manrope,Arial;margin:20px 0 7px">Verify your code</div>
       <p style="font-size:12px;color:#a9bfd5;line-height:1.6">Enter the six-digit code sent to <b style="color:#fff"></b>.</p>
       <input id="recoveryToken" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="box-sizing:border-box;width:100%;padding:15px;border-radius:10px;border:1px solid #56a9e8;background:#031426;color:#fff;text-align:center;font-size:24px;letter-spacing:9px">
-      <div id="recoveryMessage" role="status" style="min-height:18px;color:#ffb6c0;font-size:11px;margin-top:9px"></div>
-      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" id="recoveryCancel" class="home-btn">CANCEL</button><button type="button" id="recoveryVerify" class="home-btn primary">VERIFY CODE</button></div>`;
+      <div id="recoveryMessage" role="status" aria-live="polite" style="min-height:18px;color:#ffb6c0;font-size:11px;margin-top:9px"></div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:14px">
+        <button type="button" id="recoveryCancel" class="home-btn">CANCEL</button>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button type="button" id="recoveryResend" class="home-btn" disabled>RESEND CODE (60s)</button>
+          <button type="button" id="recoveryVerify" class="home-btn primary">VERIFY CODE</button>
+        </div>
+      </div>`;
     card().querySelector('p b').textContent=email;
     document.getElementById('recoveryCancel').onclick=close;
+
+    // Supabase applies a recovery-email rate limit. Keep resend available with
+    // a visible cooldown so repeated taps do not trigger confusing failures.
+    let resendSeconds=60;
+    let resendTimer=null;
+    const resendBtn=document.getElementById('recoveryResend');
+    const startResendCooldown=()=>{
+      resendSeconds=60;
+      resendBtn.disabled=true;
+      resendBtn.textContent='RESEND CODE ('+resendSeconds+'s)';
+      if(resendTimer)clearInterval(resendTimer);
+      resendTimer=setInterval(()=>{
+        resendSeconds--;
+        if(!resendBtn.isConnected){clearInterval(resendTimer);resendTimer=null;return;}
+        if(resendSeconds<=0){
+          clearInterval(resendTimer);resendTimer=null;
+          resendBtn.disabled=false;
+          resendBtn.textContent='RESEND CODE';
+        }else resendBtn.textContent='RESEND CODE ('+resendSeconds+'s)';
+      },1000);
+    };
+    startResendCooldown();
+    resendBtn.onclick=async()=>{
+      if(resendBtn.disabled)return;
+      const verifyBtn=document.getElementById('recoveryVerify');
+      resendBtn.disabled=true;
+      resendBtn.textContent='SENDING…';
+      showMessage('');
+      try{
+        const {error:resendError}=await supabaseClient.auth.resetPasswordForEmail(email,{
+          redirectTo:EG_CANONICAL_ORIGIN+'/reset-password'
+        });
+        if(resendError)throw resendError;
+        showMessage('A new password reset code has been sent. Check your inbox and spam folder.');
+        startResendCooldown();
+      }catch(resendError){
+        console.error('Password recovery code resend failed:',resendError);
+        const message=resendError?.message||'The code could not be resent. Please try again shortly.';
+        showMessage(message);
+        resendBtn.disabled=false;
+        resendBtn.textContent='RESEND CODE';
+      }
+    };
     document.getElementById('recoveryVerify').onclick=async()=>{
       const token=document.getElementById('recoveryToken').value.trim();
       if(!/^\d{6}$/.test(token)){showMessage('Enter the six-digit code from your email.');return;}

@@ -551,7 +551,7 @@ header('X-Content-Type-Options: nosniff');
 <script type="text/javascript" src="assets/js/inline-03.js?v=20261231-referral-signup1"></script>
 
 <script type="text/javascript" src="assets/js/inline-04.js"></script>
-<script defer src="assets/js/notifications.js?v=20261231-referrals3"></script>
+<script defer src="assets/js/notifications.js?v=20261231-notification-details1"></script>
 
 
 <div class="logout-confirm" id="logoutConfirm" hidden aria-hidden="true">

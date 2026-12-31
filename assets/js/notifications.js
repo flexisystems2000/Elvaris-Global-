@@ -192,6 +192,18 @@
   }
 
   list.addEventListener('click', event => {
+    const detailsButton = event.target.closest('[data-notification-details]');
+    if (detailsButton) {
+      event.preventDefault();
+      const item = detailsButton.closest('.notification-item');
+      const message = item?.querySelector('.eg-notification-message');
+      if (!message) return;
+      const expanded = detailsButton.getAttribute('aria-expanded') === 'true';
+      message.hidden = expanded;
+      detailsButton.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+      detailsButton.textContent = expanded ? 'View details' : 'Hide details';
+      return;
+    }
     const button = event.target.closest('[data-read-id]');
     if (!button) return;
     event.preventDefault();

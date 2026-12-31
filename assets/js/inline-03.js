@@ -17,13 +17,18 @@ const supabaseClient=window.supabase?.createClient(
   {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'},global:{fetch:supabaseRetryFetch}}
 );
 window.supabaseClient=supabaseClient;
+let egBridgePromise=null;
 async function egBridgeSession(session){
   if(!session?.access_token||!session?.refresh_token)throw new Error('Authentication session is incomplete.');
-  const response=await fetch('/api/bridge',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({access_token:session.access_token,refresh_token:session.refresh_token,expires_in:session.expires_in||3600})});
-  const payload=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(payload.error||'Could not establish the secure PHP session.');
-  window.ELVARIS_PHP_SESSION=payload;
-  return payload;
+  if(egBridgePromise)return egBridgePromise;
+  egBridgePromise=(async()=>{
+    const response=await fetch('/api/bridge',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({access_token:session.access_token,refresh_token:session.refresh_token,expires_in:session.expires_in||3600})});
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(payload.error||'Could not establish the secure PHP session.');
+    window.ELVARIS_PHP_SESSION=payload;
+    return payload;
+  })();
+  try{return await egBridgePromise;}finally{egBridgePromise=null;}
 }
 
 function explainSupabaseConnectionError(error){

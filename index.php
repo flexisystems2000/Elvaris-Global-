@@ -203,7 +203,6 @@ header('X-Content-Type-Options: nosniff');
   <aside class="sidebar">
     <div class="side-inner">
       <div class="side-label">MAIN MENU</div>
-      <a class="nav-link eg-notifications-nav" id="egNotificationsNav" href="#notifications" aria-label="Open notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>Notifications</span><span class="eg-nav-unread" id="egNavUnread" hidden>0</span></a>
       <a class="nav-link active" href="/dashboard" data-page="Dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>Dashboard</a>
       <a class="nav-link" href="/withdraw" data-page="Withdraw"><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5"/><path d="M4 19h16"/></svg>Withdraw</a>
       <a class="nav-link" href="/deposit" data-page="Deposit"><svg viewBox="0 0 24 24"><path d="M12 21V8m-5 5 5-5 5 5"/><path d="M4 4h16"/></svg>Deposit</a>

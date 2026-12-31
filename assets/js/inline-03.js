@@ -574,7 +574,7 @@ document.querySelectorAll('[data-open-auth]').forEach(el=>el.addEventListener('c
 $('#homeMenu')?.addEventListener('click',()=>$('#homeLinks').classList.toggle('open'));
 document.querySelectorAll('#homeLinks a').forEach(a=>a.addEventListener('click',()=>$('#homeLinks').classList.remove('open')));
 document.querySelectorAll('[data-market-info]').forEach(b=>b.addEventListener('click',()=>{document.getElementById('markets').scrollIntoView({behavior:'smooth'});}));
-const incomingRef=new URLSearchParams(location.search).get('ref');if(incomingRef&&/^([A-Z]{2})\d{5}$/i.test(incomingRef)){const normalizedIncomingRef=incomingRef.trim().toUpperCase();const refField=$('#signupReferral');if(refField)refField.value=normalizedIncomingRef;try{sessionStorage.setItem('eg_incoming_ref',normalizedIncomingRef)}catch(e){}openAuth('signup');}
+
 const countryField=$('#signupCountry');
 const forgot=document.createElement('button');
 forgot.type='button';forgot.className='auth-forgot';forgot.textContent='Forgot password?';
@@ -648,6 +648,17 @@ const signupReferral=$('#signupReferral');if(signupReferral&&!signupReferral.val
 $('#authYear').textContent=new Date().getFullYear();
 document.body.classList.remove('dashboard-state','auth-state');
 document.body.classList.add('home-state');
+
+// Apply referral invitations after the initial page state is set. Otherwise the
+// home-state initialiser below would overwrite the Signup screen opened earlier.
+const incomingRef=new URLSearchParams(window.location.search).get('ref');
+if(incomingRef && /^([A-Z]{2})\d{5}$/i.test(incomingRef.trim())){
+  const normalizedIncomingRef=incomingRef.trim().toUpperCase();
+  const referralField=$('#signupReferral');
+  if(referralField) referralField.value=normalizedIncomingRef;
+  try{sessionStorage.setItem('eg_incoming_ref',normalizedIncomingRef)}catch(e){}
+  openAuth('signup');
+}
 
 // Restore the dashboard only after Supabase confirms a valid session.
 // Switching apps, refreshing, or returning through browser history must not

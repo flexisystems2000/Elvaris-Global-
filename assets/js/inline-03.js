@@ -4,6 +4,7 @@ const $=s=>document.querySelector(s);
 const EG_CANONICAL_ORIGIN='https://elvarisglobals.com';
 // Country options must exist before any settings-page initialisation can run.
 const EG_COUNTRIES=[['Nigeria','NGN'],['South Africa','ZAR'],['United States','USD'],['United Kingdom','GBP'],['Canada','CAD'],['Australia','AUD'],['New Zealand','NZD'],['Ghana','GHS'],['Kenya','KES'],['Uganda','UGX'],['Tanzania','TZS'],['Rwanda','RWF'],['Egypt','EGP'],['Morocco','MAD'],['Algeria','DZD'],['Tunisia','TND'],['Botswana','BWP'],['Namibia','NAD'],['Zambia','ZMW'],['Zimbabwe','ZWL'],['Lesotho','LSL'],['Eswatini','SZL'],['Malawi','MWK'],['Mozambique','MZN'],['Angola','AOA'],['Ethiopia','ETB'],['Japan','JPY'],['China','CNY'],['India','INR'],['Pakistan','PKR'],['Bangladesh','BDT'],['Sri Lanka','LKR'],['Singapore','SGD'],['Malaysia','MYR'],['Indonesia','IDR'],['Thailand','THB'],['Philippines','PHP'],['Vietnam','VND'],['South Korea','KRW'],['United Arab Emirates','AED'],['Saudi Arabia','SAR'],['Qatar','QAR'],['Kuwait','KWD'],['Turkey','TRY'],['Switzerland','CHF'],['Euro Area','EUR'],['Sweden','SEK'],['Norway','NOK'],['Denmark','DKK'],['Brazil','BRL'],['Mexico','MXN'],['Argentina','ARS'],['Chile','CLP'],['Colombia','COP'],['Israel','ILS'],['Ukraine','UAH']];
+window.EG_COUNTRIES=EG_COUNTRIES;
 // Supabase connection: persist real auth sessions and retry brief network interruptions.
 const supabaseRetryFetch=async(input,init)=>{
   let lastError;

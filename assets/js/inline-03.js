@@ -454,9 +454,46 @@ function initReferralPage(){const p=egProfile();let code=p.referralCode;if(!code
 // Populate the invitation field immediately so it is never left blank when the referral panel is shown.
 initReferralPage();
 function initSettingsPage(){const p=egProfile();const uname=$('#settingsUsername');if(!uname.dataset.loaded){uname.value=p.username||'Daniel';uname.dataset.loaded='1'}$('#settingsDisplayName').textContent=uname.value||'Investor';const country=$('#settingsCountry');if(!country.options.length){EG_COUNTRIES.forEach(([n,c])=>country.add(new Option(n,n)))}country.value=p.country||'Nigeria';$('#settingsEmail').value=p.email||'';const img=$('#settingsAvatarPreview');img.src=p.avatar||('data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="#183b60"/><circle cx="50" cy="37" r="18" fill="#9bc8ed"/><path d="M17 94c3-22 15-33 33-33s30 11 33 33" fill="#9bc8ed"/></svg>'));}
-function egLoadPhoto(file){if(!file)return;if(!file.type.startsWith('image/')){toast('Please select an image.');return}const reader=new FileReader();reader.onload=()=>{const p=egProfile();egSaveProfile({...p,avatar:reader.result});$('#settingsAvatarPreview').src=reader.result;$('#avatar').innerHTML='<img alt="" src="'+reader.result+'" style="width:40px;height:40px;border-radius:50%;object-fit:cover">';toast('Profile photo saved on this device.')};reader.readAsDataURL(file)}
+let egPendingProfilePhoto=null;
+function egLoadPhoto(file){
+ if(!file)return;
+ if(!/^image\/(jpeg|png|webp|gif)$/i.test(file.type)){toast('Choose a JPG, PNG, WEBP or GIF image.');return}
+ if(file.size>5*1024*1024){toast('Profile photos must be 5 MB or smaller.');return}
+ egPendingProfilePhoto=file;
+ const preview=URL.createObjectURL(file);
+ $('#settingsAvatarPreview').src=preview;
+ toast('Photo selected. Tap Save profile changes to upload it to your account.');
+}
 ['galleryPhoto','cameraPhoto'].forEach(id=>$('#'+id).addEventListener('change',e=>egLoadPhoto(e.target.files[0])));
-$('#saveProfile').addEventListener('click',async()=>{const btn=$('#saveProfile');if(btn.dataset.saving==='1')return;const old=egProfile(),username=$('#settingsUsername').value.trim();if(!username){toast('Enter a username first.');$('#settingsUsername').focus();return}const original=btn.textContent;btn.dataset.saving='1';btn.classList.add('is-saving');btn.disabled=true;btn.textContent='Saving…';try{const next={...old,username,country:$('#settingsCountry').value,email:$('#settingsEmail').value.trim()};await new Promise(resolve=>setTimeout(resolve,350));egSaveProfile(next);$('#settingsDisplayName').textContent=username;syncWelcomeName();syncTopAvatar();btn.textContent='Saved ✓';toast('Profile preferences saved on this device.');setTimeout(()=>{btn.textContent=original;btn.disabled=false;btn.classList.remove('is-saving');delete btn.dataset.saving},1400)}catch(err){btn.textContent='Save failed';toast('Could not save profile changes. Please try again.');btn.disabled=false;btn.classList.remove('is-saving');delete btn.dataset.saving;setTimeout(()=>btn.textContent=original,1500)}});
+$('#saveProfile').addEventListener('click',async()=>{
+ const btn=$('#saveProfile');if(btn.dataset.saving==='1')return;
+ const old=egProfile(),username=$('#settingsUsername').value.trim();
+ if(!username){toast('Enter a username first.');$('#settingsUsername').focus();return}
+ if(!window.supabaseClient||!window.supabaseClient.auth){toast('Account service is unavailable. Refresh and try again.');return}
+ const original=btn.textContent;btn.dataset.saving='1';btn.classList.add('is-saving');btn.disabled=true;btn.textContent='Saving…';
+ try{
+  const {data:{session},error:sessionError}=await window.supabaseClient.auth.getSession();
+  if(sessionError)throw sessionError;if(!session?.user)throw new Error('Please sign in again.');
+  let avatarUrl=old.avatarUrl||null;
+  if(egPendingProfilePhoto){
+   const file=egPendingProfilePhoto,ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+   const objectPath=session.user.id+'/'+Date.now()+'.'+ext;
+   const {error:uploadError}=await window.supabaseClient.storage.from('profile-photos').upload(objectPath,file,{upsert:true,contentType:file.type,cacheControl:'3600'});
+   if(uploadError)throw uploadError;
+   const {data:publicData}=window.supabaseClient.storage.from('profile-photos').getPublicUrl(objectPath);
+   avatarUrl=publicData?.publicUrl||null;if(!avatarUrl)throw new Error('Could not create the profile photo URL.');
+  }
+  const next={...old,username,country:$('#settingsCountry').value,email:$('#settingsEmail').value.trim(),avatarUrl};
+  const {error:profileError}=await window.supabaseClient.from('eg_profiles').upsert({id:session.user.id,username,country:next.country,email:session.user.email,avatar_url:avatarUrl},{onConflict:'id'});
+  if(profileError)throw profileError;
+  egSaveProfile({...next,avatar:undefined});
+  egPendingProfilePhoto=null;
+  $('#settingsDisplayName').textContent=username;syncWelcomeName();syncTopAvatar();
+  if(avatarUrl){$('#settingsAvatarPreview').src=avatarUrl;const av=$('#avatar');if(av)av.innerHTML='<img alt="" src="'+avatarUrl+'" style="width:40px;height:40px;border-radius:50%;object-fit:cover">'}
+  btn.textContent='Saved ✓';toast('Profile changes saved to your account.');
+  setTimeout(()=>{btn.textContent=original;btn.disabled=false;btn.classList.remove('is-saving');delete btn.dataset.saving},1400);
+ }catch(err){console.error('Profile save failed:',err);btn.textContent='Save failed';toast('Could not save profile changes: '+(err?.message||'Please try again.'));btn.disabled=false;btn.classList.remove('is-saving');delete btn.dataset.saving;setTimeout(()=>btn.textContent=original,1500)}
+});
 $('#saveLogin').addEventListener('click',()=>{const email=$('#settingsEmail').value.trim(),a=$('#settingsNewPassword').value,b=$('#settingsConfirmPassword').value;if(a&&a!==b){toast('New password and confirmation do not match.');return}if(a||email){toast('Secure email and password updates need the connected authentication service. No password was stored.')}else toast('Enter the changes you want to make.')});
 $('#withdrawReferralFunds')?.addEventListener('click',()=>{const balance=document.querySelector('.balance-stat');if(balance){balance.scrollIntoView({behavior:'smooth',block:'center'});toast('Referral balance withdrawal requires a verified account connection.')}else{showPage('dashboard');toast('Open your dashboard balance to continue.')}});
 $('#copyReferralLink').addEventListener('click',async()=>{const field=$('#referralLink');const value=field.value;if(!value){toast('Your referral link is not ready yet.');return}try{await navigator.clipboard.writeText(value);toast('Referral link copied.')}catch(e){field.focus();field.select();let copied=false;try{copied=document.execCommand('copy')}catch(_){}toast(copied?'Referral link copied.':'Select and copy your referral link.')}});
